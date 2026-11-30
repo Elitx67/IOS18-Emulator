@@ -451,7 +451,7 @@ local aodD=tx(offF,"",0,176,W,26,20,WHITE,F_M) aodD.TextTransparency=.55
 X.aodRefresh=function()
 local d=os.date("*t") aodT.Text=X.clockStr(d) aodD.Text=DAYS[d.wday]..", "..MONTHS[d.month].." "..d.day
 local stb=S.charging and X.opt("standby",true)
-local aon=X.opt("aod",true) local show=stb or aon aodT.Visible=show aodD.Visible=show
+local aon=X.opt("aod",true) and (DEVICE.id~="8plus" or X.tweakOn("aod8")) local show=stb or aon aodT.Visible=show aodD.Visible=show
 local ww=aon and not stb and X.opt("aodWall",true)
 aodWall.Visible=(ww and not X.aodAnim) and true or false if ww and not X.aodAnim then aodWall.Image=S.img or "" end
 aodHolder.Visible=(ww and X.aodAnim==true) and true or false aodDim.Visible=ww and true or false
@@ -801,8 +801,12 @@ ICON.calendar=function(f)
 local d=os.date("*t") sct(f,DSHORT[d.wday],.5,.2,.8,.18,RED,F_B)
 sct(f,tostring(d.day),.5,.6,.7,.5,C3(20,20,20),F_M) end
 ICON.photos=function(f)
-local cols={C3(255,149,0),C3(255,204,0),C3(52,199,89),C3(0,199,190),C3(10,132,255),C3(94,92,230),C3(255,45,85),C3(255,59,48)}
-for i=0,7 do local a=math.rad(i*45) sc(f,.5+math.sin(a)*.17,.5-math.cos(a)*.17,.22,.4,cols[i+1],.5,i*45,.25) end end
+local cols={C3(255,160,10),C3(228,214,36),C3(112,196,56),C3(30,186,150),C3(52,124,216),C3(146,92,204),C3(224,92,160),C3(242,72,52)}
+for i=0,7 do local a=math.rad(i*45)
+local pt=sc(f,.5+math.sin(a)*.2,.5-math.cos(a)*.2,.33,.5,cols[i+1],.5,i*45,.3)
+local gr=new("UIGradient",{Color=ColorSequence.new(C3(255,255,255),cols[i+1]),Rotation=90,
+Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.55),NumberSequenceKeypoint.new(1,0)})},pt) end
+sc(f,.5,.5,.07,.07,WHITE,.5) end
 ICON.camera=function(f)
 local dk,rg=C3(36,36,40),C3(190,190,196)
 sc(f,.5,.57,.8,.52,dk,.16)
@@ -867,9 +871,21 @@ new("UIGradient",{Rotation=45,Color=ColorSequence.new(WHITE,C3(215,255,243))},st
 local d=sc(f,.5,.5,.24,.24,WHITE,.5)
 new("UIGradient",{Rotation=45,Color=ColorSequence.new(WHITE,C3(215,255,243))},d) end
 ICON.sileo=function(f)
-seg(f,.3,.34,.3,.72,.06,WHITE) seg(f,.3,.72,.58,.86,.06,WHITE) seg(f,.58,.86,.58,.48,.06,WHITE) seg(f,.58,.48,.3,.34,.06,WHITE)
-sc(f,.58,.48,.26,.17,WHITE,0,-28)
-seg(f,.3,.34,.52,.22,.06,WHITE) end
+local V={{.49,.15},{.85,.34},{.85,.72},{.49,.86},{.15,.71},{.15,.34}}
+local k=.91
+local P={} for i,v in ipairs(V) do P[i]={.5+(v[1]-.5)*k,.5+(v[2]-.5)*k} end
+local r=.035
+for y=P[1][2],P[4][2],.028 do
+local hw
+if y<P[2][2] then hw=(y-P[1][2])/(P[2][2]-P[1][2])*(P[2][1]-P[1][1])
+elseif y<=P[3][2] then hw=P[2][1]-P[1][1]
+else hw=(P[4][2]-y)/(P[4][2]-P[3][2])*(P[3][1]-P[4][1]) end
+sc(f,.49,y+.014,math.max(.01,hw*2),.032,WHITE,0) end
+for i=1,6 do local a,b=P[i],P[i%6+1] seg(f,a[1],a[2],b[1],b[2],r*2,WHITE) sc(f,a[1],a[2],r*2,r*2,WHITE,.5) end
+local tl=C3(42,200,196)
+sc(f,.31,.595,.13,.17,tl,.28,12)
+sc(f,.603,.6,.14,.055,tl,.3,-25)
+sc(f,.655,.69,.245,.055,tl,.3,-25) end
 ICON.discord=function(f)
 local BP=C3(88,101,242)
 sc(f,.5,.54,.74,.46,WHITE,.42)
@@ -892,30 +908,57 @@ sc(f,.5,.52,.76,.36,C3(70,180,255),.14) end
 ICON.health=function(f)
 local c=C3(255,45,85)
 sc(f,.37,.4,.3,.3,c,.5) sc(f,.63,.4,.3,.3,c,.5) sc(f,.5,.56,.33,.33,c,.08,45) end
+local function polyShape(f,pts,colfn,r,k,pieces)
+local cx,cy=0,0 for _,v in ipairs(pts) do cx=cx+v[1] cy=cy+v[2] end cx=cx/#pts cy=cy/#pts
+local P={} for i,v in ipairs(pts) do P[i]={cx+(v[1]-cx)*k,cy+(v[2]-cy)*k} end
+local ymin,ymax=9,-9 for _,v in ipairs(P) do ymin=math.min(ymin,v[2]) ymax=math.max(ymax,v[2]) end
+local st=.011
+for y=ymin,ymax,st do
+local xs={}
+for i=1,#P do local a,b=P[i],P[i%#P+1]
+if (a[2]<=y and b[2]>y) or (b[2]<=y and a[2]>y) then xs[#xs+1]=a[1]+(y-a[2])/(b[2]-a[2])*(b[1]-a[1]) end end
+table.sort(xs)
+for q=1,#xs-1,2 do sc(f,(xs[q]+xs[q+1])/2,y+st/2,xs[q+1]-xs[q]+.004,st+.004,colfn(y),0) end end
+for i=1,#P do local a,b=P[i],P[i%#P+1]
+local n=pieces or 5
+for t=0,n-1 do
+local x1,y1=a[1]+(b[1]-a[1])*t/n,a[2]+(b[2]-a[2])*t/n
+local x2,y2=a[1]+(b[1]-a[1])*(t+1)/n,a[2]+(b[2]-a[2])*(t+1)/n
+seg(f,x1,y1,x2,y2,r*2,colfn((y1+y2)/2)) end
+sc(f,a[1],a[2],r*2,r*2,colfn(a[2]),.5) end end
 ICON.itunes=function(f)
-sc(f,.5,.5,.5,.5,WHITE,.08,0)
-sc(f,.5,.5,.5,.5,WHITE,.08,45) end
+local pts={}
+for i=0,9 do local a=math.rad(i*36)
+local rad=(i%2==0) and .345 or .17
+pts[#pts+1]={.5+math.sin(a)*rad,.53-math.cos(a)*rad} end
+polyShape(f,pts,function(y) return C3(255,255-math.floor(math.clamp((y-.15)/.7,0,1)*18),255) end,.03,.93,6) end
 ICON.contacts=function(f)
-local card=sc(f,.44,.5,.66,.92,C3(238,235,226),.12)
-new("UIStroke",{Color=C3(205,205,210),Thickness=1.5},card)
-sc(f,.42,.4,.22,.22,C3(170,170,178),.5) sc(f,.42,.84,.42,.3,C3(170,170,178),.5)
-local tc={RED,ORANGE,GREEN,BLUE}
-for i,c in ipairs(tc) do sc(f,.98,.22+(i-1)*.2,.045,.14,c,.2) end end
+local gy=C3(172,169,164)
+sc(f,.5,.5,1,1,C3(236,233,226),0)
+sc(f,.875,.5,.012,1,C3(205,202,194),0)
+local tabs={{.17,.2,C3(228,225,218)},{.355,.17,C3(92,200,250)},{.525,.17,C3(30,140,250)},{.695,.17,C3(255,149,0)},{.89,.22,C3(52,199,89)}}
+for _,t in ipairs(tabs) do sc(f,.94,t[1],.12,t[2]+.01,t[3],0) end
+local ring=sc(f,.43,.5,.64,.64,gy,.5) ring.BackgroundTransparency=1
+new("UIStroke",{Color=gy,Thickness=2.6},ring)
+local cl=sc(f,.43,.5,.6,.6,gy,.5) cl.BackgroundTransparency=1 cl.ClipsDescendants=true
+local hd=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.34),Size=UDim2.fromScale(.44,.44),BackgroundColor3=gy,BorderSizePixel=0},cl) cor(hd,.5)
+local bd=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,1.02),Size=UDim2.fromScale(.84,.66),BackgroundColor3=gy,BorderSizePixel=0},cl) cor(bd,.5) end
 ICON.stocks=function(f)
 for i=1,3 do sc(f,.5,.3+i*.17,.84,.012,C3(70,70,74),.5) end
 local g=GREEN
 seg(f,.14,.72,.34,.5,.05,g) seg(f,.34,.5,.5,.62,.05,g) seg(f,.5,.62,.86,.22,.05,g)
 sc(f,.86,.22,.09,.09,g,.5) end
 ICON.translate=function(f)
-local gc=C3(50,110,220)
-local ring=sc(f,.5,.5,.76,.76,gc,.5) ring.BackgroundTransparency=1
-new("UIStroke",{Color=gc,Thickness=1.6,Transparency=.3},ring)
-local ring2=sc(f,.5,.5,.46,.76,gc,.5) ring2.BackgroundTransparency=1
-new("UIStroke",{Color=gc,Thickness=1.3,Transparency=.45},ring2)
-seg(f,.13,.5,.87,.5,.012,gc) seg(f,.5,.14,.5,.86,.012,gc)
-sc(f,.33,.34,.46,.4,WHITE,.18) sc(f,.21,.56,.12,.12,WHITE,0,45) sct(f,"A",.33,.33,.26,.24,C3(20,70,190),F_B)
-sc(f,.68,.68,.46,.38,C3(90,200,230),.18) sc(f,.82,.9,.12,.12,C3(90,200,230),0,45)
-sct(f,"文",.68,.67,.26,.22,C3(10,110,140),F_B) end
+local gc=C3(70,118,122)
+local ring=sc(f,.5,.5,.86,.86,gc,.5) ring.BackgroundTransparency=1
+new("UIStroke",{Color=gc,Thickness=2.4},ring)
+local m1=sc(f,.5,.5,.5,.86,gc,.5) m1.BackgroundTransparency=1 new("UIStroke",{Color=gc,Thickness=2.2},m1)
+sc(f,.5,.5,.026,.86,gc,0) sc(f,.5,.5,.86,.026,gc,0)
+sc(f,.5,.3,.7,.022,gc,0) sc(f,.5,.7,.7,.022,gc,0)
+sc(f,.275,.355,.43,.33,WHITE,.2) seg(f,.12,.56,.17,.47,.05,WHITE) sc(f,.17,.53,.1,.1,WHITE,.2)
+sct(f,"A",.27,.35,.24,.24,C3(20,20,24),F_B)
+sc(f,.745,.72,.43,.33,C3(62,176,196),.2) sc(f,.88,.87,.1,.1,C3(62,176,196),.2)
+sct(f,"文",.745,.715,.26,.22,WHITE,F_B) end
 ICON.voice=function(f)
 local hs={.14,.3,.5,.34,.22,.44,.2,.12}
 for i,h in ipairs(hs) do sc(f,.12+(i-1)*.108,.38,.048,h,WHITE,.5,0,.1) end
@@ -934,17 +977,17 @@ sc(f,.5,.5,.24,.24,WHITE,.5)
 sc(f,.5,.42,.16,.42,C3(255,255,255),.4)
 sc(f,.5,.62,.5,.06,WHITE,.4,0,.3) end
 ICON.fitness=function(f)
-local rings={RED,GREEN,TEAL}
-for i,r in ipairs(rings) do
-local o=sc(f,.42,.5,.8-(i-1)*.14,.8-(i-1)*.14,WHITE,.5) o.BackgroundTransparency=1
-new("UIStroke",{Color=r,Thickness=6},o)
-local cover=sc(f,.42,.5,.8-(i-1)*.14,.8-(i-1)*.14,C3(0,0,0),.5)
-cover.BackgroundTransparency=1 end end
+local function ring(D,cover,c0,c1,stop)
+local o=sc(f,.5,.5,D,D,c0,.5)
+new("UIGradient",{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,c0),ColorSequenceKeypoint.new(stop,c0),ColorSequenceKeypoint.new(math.min(1,stop+.01),c1),ColorSequenceKeypoint.new(1,c1)}),Rotation=-45},o)
+sc(f,.5,.5,cover,cover,C3(0,0,0),.5) end
+ring(.92,.68,C3(255,36,112),C3(246,52,44),.55)
+ring(.64,.42,C3(168,250,34),C3(210,252,60),.6)
+ring(.38,.17,C3(34,222,238),C3(60,170,255),.6) end
 ICON.shortcuts=function(f)
-local d1=sc(f,.38,.44,.58,.58,C3(240,110,120),.28,45)
-new("UIGradient",{Color=ColorSequence.new(C3(240,110,130),C3(170,100,220)),Rotation=45},d1)
-local d2=sc(f,.62,.56,.58,.58,C3(90,170,230),.28,45)
-new("UIGradient",{Color=ColorSequence.new(C3(90,180,230),C3(70,220,190)),Rotation=45},d2) end
+local function lerp(a,b,t) return a:Lerp(b,math.clamp(t,0,1)) end
+polyShape(f,{{.5,.38},{.86,.60},{.5,.84},{.14,.60}},function(y) return lerp(C3(70,226,168),C3(58,120,236),(.84-y)/.46) end,.05,.88,6)
+polyShape(f,{{.5,.13},{.86,.34},{.5,.56},{.14,.34}},function(y) return lerp(C3(250,104,92),C3(176,92,214),(y-.13)/.43) end,.05,.88,6) end
 ICON.home=function(f)
 sc(f,.5,.62,.68,.5,WHITE,.1)
 sc(f,.5,.32,.72,.16,WHITE,.1,0)
@@ -1043,18 +1086,18 @@ def("wallet","Wallet",C3(46,46,50),C3(10,10,12),ICON.wallet,ORANGE,true)
 def("reminders","Reminders",WHITE,C3(244,244,247),ICON.reminders,ORANGE)
 def("files","Files",WHITE,C3(236,242,252),ICON.files,BLUE)
 def("health","Health",WHITE,C3(244,244,247),ICON.health,C3(255,45,85))
-def("contacts","Contacts",C3(192,194,200),C3(142,145,152),ICON.contacts,C3(192,194,202))
+def("contacts","Contacts",C3(238,235,228),C3(226,223,215),ICON.contacts,C3(192,194,202))
 def("stocks","Stocks",C3(50,50,54),C3(10,10,12),ICON.stocks,GREEN)
-def("translate","Translate",C3(64,172,255),C3(22,100,236),ICON.translate)
+def("translate","Translate",C3(34,34,38),C3(14,14,18),ICON.translate,C3(62,176,196))
 def("voice","Voice Memos",C3(50,50,54),C3(10,10,12),ICON.voice,RED)
 def("compass","Compass",C3(60,60,64),C3(20,20,22),ICON.compass,RED)
 def("passwords","Passwords",C3(128,128,138),C3(74,74,84),ICON.passwords,C3(190,190,200))
 def("dopamine","Dopamine",C3(20,200,160),C3(5,171,135),ICON.dopamine,C3(5,171,135),true)
-def("sileo","Sileo",C3(110,235,224),C3(55,220,206),ICON.sileo,C3(55,220,206))
-def("itunes","iTunes Store",C3(230,110,200),C3(130,90,230),ICON.itunes,C3(180,100,215))
+def("sileo","Sileo",C3(70,232,218),C3(22,176,190),ICON.sileo,C3(40,205,200))
+def("itunes","iTunes Store",C3(238,98,214),C3(176,62,220),ICON.itunes,C3(200,80,215))
 def("podcasts","Podcasts",C3(180,90,240),C3(120,50,200),ICON.podcasts,PURPLE)
-def("fitness","Fitness",C3(28,28,32),C3(10,10,12),ICON.fitness,RED,true)
-def("shortcuts","Shortcuts",C3(90,90,230),C3(60,60,200),ICON.shortcuts,PURPLE)
+def("fitness","Fitness",C3(0,0,0),C3(0,0,0),ICON.fitness,RED,true)
+def("shortcuts","Shortcuts",C3(40,46,104),C3(24,28,76),ICON.shortcuts,PURPLE)
 def("home","Home",C3(255,159,10),C3(240,110,20),ICON.home,ORANGE)
 def("journal","Journal",C3(255,235,190),C3(240,210,150),ICON.journal,ORANGE)
 def("freeform","Freeform",WHITE,C3(240,240,244),ICON.freeform,BLACK)
@@ -5104,10 +5147,14 @@ tx(b,k,0,0,75,75,32,WHITE,F_R) tbtn(b,0,0,75,75,function() key(k) end) end
 tx(p,"Cancel",40,220+4*90+10,100,30,17,WHITE,F_M) tbtn(p,40,220+4*90,100,50,close)
 tx(p,"Delete",W-140,220+4*90+10,100,30,17,WHITE,F_M)
 tbtn(p,W-140,220+4*90,100,50,function() code=code:sub(1,-2) upd() end) end
+X.ncUnlock=function()
+if X.tweakOn("unlock26") and S.prevScreen=="home" and S.ncOpen then
+S.ncOpen=false S.authed=true S.screen="lock" X.doUnlock()
+else X.closeNC() end end
 X.unlock=function(after)
 if S.screen~="lock" or S.busy or S.fid or S.pass or S.lockEditing then return end
-if S.authed then
-if S.ncOpen then X.closeNC() else X.doUnlock() end
+if S.authed or S.ncOpen then
+if S.ncOpen then X.ncUnlock() else X.doUnlock() end
 if after then after() end return end
 if X.opt("fidUnlock",CFG.Passcode==nil)==false then
 if CFG.Passcode then X.showPass(after) return end
@@ -5469,6 +5516,108 @@ function() X.island("Magnifier",1.6) end}}
 local byId={}
 for _,c in ipairs(ctls) do byId[c[1]]=c end
 local idx=0
+local cc26=X.tweakOn("cc26")
+if cc26 then
+for _,o in ipairs(tl:GetChildren()) do if o:IsA("GuiObject") and not hdrSet[o] then o:Destroy() end end
+local d,P,x0,y0=78,88,22,96
+local function gl(f,on,col)
+local st=f:FindFirstChildOfClass("UIStroke")
+if st then st.Transparency=.45 st.Thickness=1.3 end
+f.BackgroundColor3=on and WHITE or C3(120,120,126) f.BackgroundTransparency=on and 0 or .5 end
+local function circ(c,r,on,col,glyph,cb)
+local f=tile(x0+c*P,y0+r*P,d,d,on,WHITE,.5) gl(f,on,col)
+glyph(f,on and (col==WHITE and BLACK or col) or WHITE)
+tap(f,d,d,cb) return f end
+local sunC=BLUE
+circ(0,0,S.wifi,BLUE,function(f,c) wifiGlyph(f,22,26,2,c) end,function() S.wifi=not S.wifi X.refreshStatus() end)
+circ(1,0,S.cell,GREEN,function(f,c)
+local o=ctr(f,39,39,36,36,TILE,18) o.BackgroundTransparency=1 new("UIStroke",{Color=c,Thickness=3},o)
+ctr(f,39,39,3,36,c,1.5) ctr(f,39,39,36,3,c,1.5)
+local e=ctr(f,39,39,16,36,TILE,8) e.BackgroundTransparency=1 new("UIStroke",{Color=c,Thickness=2},e) end,
+function() S.cell=not S.cell X.refreshStatus() end)
+circ(2,0,false,WHITE,function(f,c)
+local a=ctr(f,35,35,24,20,TILE,4) a.BackgroundTransparency=1 new("UIStroke",{Color=c,Thickness=2.6},a)
+local b2=ctr(f,44,44,24,20,TILE,4) b2.BackgroundColor3=c b2.BackgroundTransparency=0 ctr(b2,12,10,10,8,WHITE,2) end,
+function() X.island("Screen Mirroring",1.8) end)
+circ(3,0,S.bt,BLUE,function(f,c)
+ctr(f,39,39,3.4,40,c,1.7) ctr(f,45,25,3.4,16,c,1.7,-45) ctr(f,45,53,3.4,16,c,1.7,45)
+ctr(f,39,39,3.4,30,c,1.7,45) ctr(f,39,39,3.4,30,c,1.7,-45)
+if not S.bt then ctr(f,39,39,3,52,c,1.5,40) end end,
+function() S.bt=not S.bt end)
+-- reproductor
+local md=tile(x0,y0+P,4*d+3*10,d,false,WHITE,.5) gl(md,false,WHITE)
+local m=S.mus local tr=TRACKS[m.i]
+local art=fr(md,14,13,52,52,C3(90,90,98),0,10)
+if m.on then local hu=(m.i*.21)%1
+new("UIGradient",{Color=ColorSequence.new(Color3.fromHSV(hu,.7,1),Color3.fromHSV((hu+.15)%1,.8,.7)),Rotation=45},art) else art.BackgroundTransparency=.3 end
+tx(md,m.on and tr[1] or "Not Playing",78,m.on and 18 or 0,150,m.on and 24 or d,16,WHITE,F_B,XL).TextTruncate=Enum.TextTruncate.AtEnd
+if m.on then tx(md,tr[2],78,42,150,18,13,C3(215,215,225),F_R,XL) end
+ico(md,m.play and "pause" or "play",224,39,28,WHITE) ico(md,"next",264,39,24,WHITE)
+tbtn(md,200,14,50,50,function() X.musToggle() build(false) end)
+tbtn(md,246,14,42,50,function() X.musStep(1) end)
+local ap=ctr(md,309,39,46,46,C3(150,150,158),23) ap.BackgroundTransparency=.45
+for _,rad in ipairs({10,20}) do local o=ctr(md,309,37,rad,rad,TILE,rad/2) o.BackgroundTransparency=1 new("UIStroke",{Color=WHITE,Thickness=1.8},o) end
+ctr(md,309,45,8,8,WHITE,1,45)
+-- avión / airdrop
+circ(0,2,S.air,ORANGE,function(f,c)
+ctr(f,39,38,5,36,c,2.5,45) ctr(f,37,40,28,5,c,2.5,45) ctr(f,29,49,13,4,c,2,45) end,
+function() S.air=not S.air X.refreshStatus() end)
+local ad=S.airdrop~=false
+circ(1,2,ad,BLUE,function(f,c)
+ctr(f,39,41,8,8,c,4)
+for _,rad in ipairs({26,42}) do local o=ctr(f,39,41,rad,rad,TILE,rad/2) o.BackgroundTransparency=1 new("UIStroke",{Color=c,Thickness=2.6},o) end end,
+function() S.airdrop=not ad end)
+-- orientación / silencio
+circ(0,3,S.orient,RED,function(f,c)
+local oo=ctr(f,39,39,26,32,TILE,6) oo.BackgroundTransparency=1 new("UIStroke",{Color=on and c or c,Thickness=2.5},oo) ctr(f,39,42,12,10,c,2) end,
+function() X.closeCC() task.delay(.35,function() X.setLand(not X.land) end) end)
+circ(1,3,S.silent,RED,function(f,c) bellG(f,39,37,c,S.silent) end,
+function() S.silent=not S.silent X.island(S.silent and "Silent Mode On" or "Silent Mode Off",1.8) end)
+-- sliders altos
+local SH2=2*d+10
+local function slider(c,val,set,glyph)
+local f=new("CanvasGroup",{Position=UDim2.fromOffset(x0+c*P,y0+2*P),Size=UDim2.fromOffset(d,SH2),
+BackgroundColor3=C3(120,120,126),BackgroundTransparency=.5,BorderSizePixel=0},tl) cor(f,.5)
+new("UIStroke",{Color=WHITE,Transparency=.45,Thickness=1.3},f)
+local fill=fr(f,0,SH2*(1-val),d,SH2*val+1,WHITE,0)
+local hd=new("Frame",{Position=UDim2.fromOffset(-1,-12),Size=UDim2.fromOffset(80,174),BackgroundTransparency=1},f) glyph(hd)
+addSlider(f,"y",function(v) set(v) fill.Position=UDim2.fromOffset(0,SH2*(1-v)) fill.Size=UDim2.fromOffset(d,SH2*v+1) end) end
+slider(2,S.bright,function(v) X.setBright(math.max(.1,v)) end,function(f)
+ctr(f,40,140,13,13,SUN,.5)
+for i=0,7 do local a=math.rad(i*45) ctr(f,40+math.sin(a)*13,140-math.cos(a)*13,2.6,5.5,SUN,1,i*45) end end)
+slider(3,S.vol,function(v) S.vol=v end,function(f)
+ctr(f,27,140,7,11,VOLC,2) ctr(f,34,140,12,12,VOLC,2,45)
+for _,rad in ipairs({8,15}) do
+local c=new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromOffset(43,140),Size=UDim2.fromOffset(rad+3,rad*2+6),BackgroundTransparency=1,ClipsDescendants=true},f)
+local o=new("Frame",{Position=UDim2.fromOffset(-rad,3),Size=UDim2.fromOffset(rad*2,rad*2),BackgroundTransparency=1},c) cor(o,.5) new("UIStroke",{Color=VOLC,Thickness=2.3},o) end end)
+-- Focus
+local fo=tile(x0,y0+4*P,2*d+10,d,S.focus,WHITE,.5) gl(fo,S.focus,PURPLE)
+local mo=ctr(fo,41,39,46,46,S.focus and PURPLE or C3(140,140,148),23)
+ctr(mo,22,23,24,24,WHITE,12) ctr(mo,28,19,22,22,S.focus and PURPLE or C3(140,140,148),11)
+tx(fo,S.focus and S.focusName or "Focus",74,0,70,d,16,S.focus and BLACK or WHITE,F_M,XL).TextTruncate=Enum.TextTruncate.AtEnd
+ctr(fo,150,34,6,2,S.focus and BLACK or WHITE,1,-40) ctr(fo,150,44,6,2,S.focus and BLACK or WHITE,1,40)
+tap(fo,2*d+10,d,function() S.focus=not S.focus X.island(S.focus and S.focusName or "Focus Off",1.8) end)
+-- resto de controles
+local function slot(i) if i<2 then return 2+i,4 else return (i-2)%4,5+math.floor((i-2)/4) end end
+local function fits(i) local c,r=slot(i) return y0+r*P+d+SH<=H-16 end
+for _,id in ipairs(S.ccOrder) do
+local c=byId[id]
+if c and idx<12 and X.ccActive(id) and fits(idx) then
+local col,row=slot(idx)
+local on=c[2]()
+local f=tile(x0+col*P,y0+row*P,d,d,on,WHITE,.5) gl(f,on,c[3])
+c[4](f,on and (c[3]==WHITE and BLACK or c[3]) or WHITE)
+if S.ccEdit then
+tbtn(f,0,0,d,d,function() snd("tap") X.ccMove(id) build(false) end)
+local bd=X.mkBadge(tl,function() X.ccRemove(id) build(false) end) bd.Position=UDim2.fromOffset(x0+col*P-7,y0+row*P-7)
+else tap(f,d,d,c[5]) end
+idx=idx+1 end end
+if S.ccEdit and idx<12 and fits(idx) then
+local col,row=slot(idx)
+local a=tile(x0+col*P,y0+row*P,d,d,false,WHITE,.5) gl(a,false,WHITE)
+tx(a,"+",0,-2,d,d,34,WHITE,F_R)
+tbtn(a,0,0,d,d,function() S.ccSheet=true build(false) end) end
+else
 for _,id in ipairs(S.ccOrder) do
 local c=byId[id]
 if c and idx<12 and X.ccActive(id) then
@@ -5477,6 +5626,7 @@ if S.ccEdit and idx<12 then
 local ad=tile(14+(idx%4)*94,476+math.floor(idx/4)*94,80,80,false,WHITE,.5)
 tx(ad,"+",0,-2,80,80,34,WHITE,F_R)
 tbtn(ad,0,0,80,80,function() S.ccSheet=true build(false) end) end
+end
 if S.ccEdit then tx(tl,"Tap a control to move it forward",0,H-70,W,20,13,C3(220,220,230),F_R) end
 if SH>0 then for _,o in ipairs(tl:GetChildren()) do if o:IsA("GuiObject") and not hdrSet[o] then o.Position=o.Position+UDim2.fromOffset(0,SH) end end end
 if S.ccSheet then
@@ -6588,6 +6738,7 @@ local on=X.tweakOn("ios27anim")
 local before=S.app
 prevOpen(id,src)
 if not on then return end
+pcall(function()
 local app=S.app
 if not app or app==before or not app.host or not app.host.Parent then return end
 local h=app.host
@@ -6600,18 +6751,37 @@ sc.Scale=.94
 TS:Create(sc,TweenInfo.new(.55*k,Enum.EasingStyle.Elastic,Enum.EasingDirection.Out),{Scale=1}):Play()
 task.delay(.7*k,function() if sc.Parent then sc:Destroy() end end)
 end
+end)
 end
 X.closeApp=function()
 local app=S.app
 local on=X.tweakOn("ios27anim")
 prevClose()
 if not on or not app or not app.host or not app.host.Parent then return end
+pcall(function()
 local ref=iconRefs and iconRefs[app.id]
 local r=0
 if ref and ref[3] then r=-7*math.clamp((ref[3]+(ref[5] or 60)/2-CX)/CX,-1,1) end
 if r==0 then r=3 end
 TS:Create(app.host,TweenInfo.new(.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Rotation=r}):Play()
+end)
 end
+-- vigilante: si el Home queda trabado (zoom, velo, tarjetas de apps sueltas) lo normaliza
+task.spawn(function()
+local bad=0
+while true do
+task.wait(1.2)
+pcall(function()
+local idle=S.screen=="home" and not S.busy and not S.app and not S.spot and not S.ccOpen and not S.edit and not S.siri and not S.ncOpen and not S.off and not X.folderOpen
+if not idle then bad=0 return end
+local stuck=math.abs(homeS.Scale-1)>.001 or X.hveil.BackgroundTransparency<.99
+if stuck then bad=bad+1 else bad=0 end
+if bad>=2 then
+bad=0
+homeS.Scale=1 X.hveil.BackgroundTransparency=1
+homeL.Visible=true
+if X.homeFx then X.homeFx(0,0,0,0) end
+end end) end end)
 end
 local snowL=layer(13) snowL.Visible=false
 
@@ -8459,6 +8629,12 @@ return px>=p.X-pad and px<=p.X+sz.X+pad and py>=p.Y-pad and py<=p.Y+sz.Y+pad end
 addT({id="unlock26",name="26Unlock",author="Blu_tek",ver="1.0.0",sec="Animations",col=C3(120,170,255),
 desc="iOS 26-style center-out unlock wave for the unlock animation.",
 long="26Unlock replaces the unlock animation with the iOS 26 one: the Lock Screen slides away and the Home Screen icons fly in from the middle of the screen, settling in a wave that moves from the center out to the edges while the Dock rises last."})
+addT({id="cc26",name="26Cc",author="Blu_tek",ver="1.0.0",sec="Control Center",col=C3(150,150,160),
+desc="Control Center estilo iOS 26 con botones de cristal.",
+long="26Cc rediseña el Control Center al estilo iOS 26: botones circulares de cristal con borde blanco, Wi-Fi, datos, espejo y Bluetooth arriba, reproductor en píldora, controles de brillo y volumen en píldoras altas y el resto de controles en una cuadrícula de círculos."})
+addT({id="aod8",name="AOD 8+",author="Blu_tek",ver="1.0.0",sec="Lock Screen",col=C3(40,40,46),
+desc="Always On Display para el iPhone 8 Plus.",
+long="AOD 8+ añade la pantalla siempre activa al iPhone 8 Plus, que no la tiene de serie. Solo tiene efecto en el 8 Plus; en los demás dispositivos el Always On Display sigue funcionando como siempre desde Ajustes."})
 addT({id="dtlock",name="DoubleTap2Lock",sec="Home Screen",col=C3(255,90,95),
 desc="Double-tap an empty spot on the Home Screen to lock the device.",
 long="DoubleTap2Lock puts the device to sleep when you double-tap any empty area of the Home Screen, so you never have to reach for the side button.",
@@ -13984,7 +14160,11 @@ local key=g.id..dk
 local ex=expanded[key]
 local lim=ex and math.min(n,shown[key] or 3) or 1
 local h
-if ex then h=44+lim*46+((n>lim) and 30 or 0)+30 else h=(n>1) and 84 or 70 end
+local hl
+if ex then h=44+lim*46+((n>lim) and 30 or 0)+30 hl=h else h=70 hl=70+((n>1) and (math.min(n-1,2)*9+2) or 0) end
+local pk
+if (not ex) and n>1 then pk={}
+for k=math.min(n-1,2),1,-1 do local q=fr(lockIn,16+k*12,360,358-24*k,40,C3(60,60,66),.45+.12*k,22) pk[#pk+1]=q rows2[#rows2+1]=q end end
 local c=frost(lockIn,16,330,358,h,22,C3(60,60,66),.45)
 mkIcon(c,app,36,14,12).Active=false
 tx(c,app.name:upper(),60,8,200,16,11,C3(205,205,210),F_B,XL)
@@ -13996,7 +14176,6 @@ if not ex then
 local t1=tx(c,g.items[1].title,60,26,250,20,15,WHITE,F_B,XL) t1.TextTruncate=Enum.TextTruncate.AtEnd
 bl=tx(c,g.items[1].body,60,46,280,20,14,C3(225,225,230),F_R,XL) bl.TextTruncate=Enum.TextTruncate.AtEnd
 if n>1 then
-fr(c,10,70,338,3,C3(120,120,126),.4,2)
 tx(c,"+"..(n-1).." more",220,26,94,18,12,C3(205,205,210),F_M,XR) end
 else
 for i=1,lim do
@@ -14021,8 +14200,8 @@ b.InputEnded:Connect(function(i)
 if start and (i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch) then
 local dx=i.Position.X-start.X start=nil
 if dx<-70 then tw(c,.25,{Position=UDim2.fromOffset(-380,c.Position.Y.Offset)}) task.delay(.26,function() dismissGroup(g.id,dk) end) end end end)
-nots[#nots+1]={g=c,id=g.id,body=g.items[1].body,bl=bl or c,title=g.items[1].title,h=h}
-Add.nlLayout[#Add.nlLayout+1]={n=nots[#nots],h=h} end end
+nots[#nots+1]={g=c,id=g.id,body=g.items[1].body,bl=bl or c,title=g.items[1].title,h=hl,pk=pk}
+Add.nlLayout[#Add.nlLayout+1]={n=nots[#nots],h=hl} end end
 Add.nlDirty=false end
 X.refreshNotifs=function()
 if Add.nlDirty then rebuild() end
@@ -14035,8 +14214,11 @@ local n=r.n
 local nm=APP[n.id] and APP[n.id].name or ""
 local ok=X.opt("n_"..nm,true) and X.opt("nl_"..nm,true)
 n.g.Visible=ok
+if n.pk then for _,q in ipairs(n.pk) do q.Visible=ok end end
 if ok then
-n.g.Position=UDim2.fromOffset(16,y) y=y+(n.h or 76)+8
+n.g.Position=UDim2.fromOffset(16,y)
+if n.pk then for k,q in ipairs(n.pk) do local kk=#n.pk-k+1 q.Position=UDim2.fromOffset(16+kk*12,y+30+kk*9) end end
+y=y+(n.h or 76)+8
 pcall(function() if n.bl~=n.g then n.bl.Text=((prev=="Always") or (prev=="When Unlocked" and S.authed)) and n.body or "Notification" end end) end end end
 X.lmY=math.max(y+6,420)
 local lm=X.getLm and X.getLm()
