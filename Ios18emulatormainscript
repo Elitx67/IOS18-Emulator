@@ -1065,6 +1065,10 @@ if X.homeBar then X.homeBar.Visible=(not X.tweakOn("homebar")) and not (X.btnMod
 if X.layoutIcons then X.layoutIcons(true) end
 if X.clockTick then X.clockTick() end
 if X.tweakExtra then pcall(X.tweakExtra) end end
+X.REMOVED={games=true,habits=true,access=true,protect=true,recovery=true,lockfx=true,focus=true}
+X.dockCol=function() return S.dark and C3(58,58,64) or C3(236,236,243) end
+X.dockInk=function() return S.dark and WHITE or C3(28,28,32) end
+X.volImg=function(f) new("ImageLabel",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(40,140),Size=UDim2.fromOffset(40,40),BackgroundTransparency=1,Image="rbxassetid://124871630672035",ScaleType=Enum.ScaleType.Fit},f) end
 local APP={}
 local function def(id,name,c0,c1,draw,acc,fixed)
 APP[id]={id=id,name=name,c0=c0,c1=c1,draw=draw,acc=acc or c1,fixed=fixed} end
@@ -4535,24 +4539,24 @@ local n=#item.ids local rows=math.max(1,math.ceil(n/3)) local pw=340 local ph=ma
 local px,py=(W-pw)/2,math.max(96,(H-ph)/2+26)
 local srcPos=src and src.Parent and {(src.AbsolutePosition.X-dev.AbsolutePosition.X)/dscale.Scale,
 (src.AbsolutePosition.Y-dev.AbsolutePosition.Y)/dscale.Scale} or {CX,CY}
-local panel=frost(folderL,px,py,pw,ph,58,C3(42,42,44),.12)
+local panel=frost(folderL,px,py,pw,ph,58,X.dockCol(),.12)
 panel.AnchorPoint=Vector2.new(.5,.5)
 panel.Position=UDim2.fromOffset(srcPos[1],srcPos[2])
 local ps2=new("UIScale",{Scale=.1},panel)
 tw(panel,.36,{Position=UDim2.fromOffset(px+pw/2,py+ph/2)},EZ.Exponential)
 tw(ps2,.38,{Scale=1},EZ.Exponential)
 local nf
-nf=field(folderL,px+8,py-62,pw-16,52,item.name,{col=WHITE,pcol=C3(225,225,235),size=36,pad=14,ret="done",
+nf=field(folderL,px+8,py-62,pw-16,52,item.name,{col=X.dockInk(),pcol=C3(160,160,170),size=36,pad=14,ret="done",
 submit=function(t) if t~="" then item.name=t end X.kbClose() end,
 onBlur=function() if nf.text~="" then item.name=nf.text end X.buildHome() end})
 nf.text=item.name nf.refresh()
-for k=1,2 do local dd=ctr(folderL,CX-8+(k-1)*16,py+ph-26,7,7,WHITE,3.5) dd.BackgroundTransparency=1
+for k=1,2 do local dd=ctr(folderL,CX-8+(k-1)*16,py+ph-26,7,7,X.dockInk(),3.5) dd.BackgroundTransparency=1
 task.delay(.25,function() if dd.Parent then tw(dd,.25,{BackgroundTransparency=(k==1) and 0 or .55}) end end) end
 for i,id in ipairs(item.ids) do
 local col,row=(i-1)%3,math.floor((i-1)/3)
 local x,y=36+col*104,38+row*104
 local b=mkIcon(panel,APP[id],60,x,y)
-local lb=tx(panel,APP[id].name,x-15,y+63,90,16,12,WHITE,F_M) lb.TextTruncate=Enum.TextTruncate.AtEnd
+local lb=tx(panel,APP[id].name,x-15,y+63,90,16,12,X.dockInk(),F_M) lb.TextTruncate=Enum.TextTruncate.AtEnd
 iconRefs[id]={b,-2,px+x,py+y,60}
 b.MouseButton1Click:Connect(function() if dragged or S.edit then return end X.openApp(id,b) end)
 if S.edit then
@@ -4566,7 +4570,7 @@ ctr(mb,13,13,22,22,RED,11) ctr(mb,13,13,12,2.4,WHITE,1) end end end
 local dots={}
 for i=1,2 do dots[i]=fr(homeL,CX-10.5+(i-1)*14,708+DOFF,7,7,WHITE,i==1 and 0 or .55,.5) end
 X.pgCap=fr(homeL,CX-45,711+DOFF-14,90,28,BLACK,1,.5)
-X.pgCapSt=new("UIStroke",{Color=WHITE,Thickness=1.4,Transparency=1},X.pgCap)
+X.pgCapSt=new("UIStroke",{Color=WHITE,Thickness=.9,Transparency=1},X.pgCap)
 local pgSrch=tx(homeL,"Search",0,708+DOFF-6,W,18,13,WHITE,F_M,2)
 pgSrch.TextTransparency=1
 local pgHit=new("TextButton",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(CX,712+DOFF),Size=UDim2.fromOffset(120,28),BackgroundTransparency=1,Text="",AutoButtonColor=false},homeL)
@@ -4578,7 +4582,7 @@ for _,d in ipairs(dots) do d.Visible=S.page<3 end
 tw(pgSrch,.2,{TextTransparency=1}) tw(X.pgCap,.2,{BackgroundTransparency=1}) tw(X.pgCapSt,.2,{Transparency=1})
 task.delay(1,function() if tok==pgTok and S.page<3 and not S.edit then
 for _,d in ipairs(dots) do tw(d,.3,{BackgroundTransparency=1}) end
-tw(pgSrch,.3,{TextTransparency=0}) tw(X.pgCap,.3,{BackgroundTransparency=.45}) tw(X.pgCapSt,.3,{Transparency=0}) end end) end
+pgSrch.TextColor3=X.dockInk() X.pgCapSt.Color=X.dockInk() tw(pgSrch,.3,{TextTransparency=0}) tw(X.pgCapSt,.3,{Transparency=0}) end end) end
 X.pgIdle=pgIdle
 X.revealPrep=function()
 pages.Visible=false X.dockF.Visible=false
@@ -4864,7 +4868,7 @@ local lib=new("ScrollingFrame",{Position=UDim2.fromOffset(0,108),Size=UDim2.from
 BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=0,CanvasSize=UDim2.fromOffset(0,860)},pg[3])
 local listF=new("Frame",{Position=UDim2.fromOffset(0,108),Size=UDim2.fromOffset(W,H-108-KBH),
 BackgroundTransparency=1,Visible=false},pg[3])
-local pill=fr(pg[3],16,56,W-32,40,C3(240,240,246),.04,20)
+local pill=fr(pg[3],16,56,W-32,40,X.dockCol(),.04,20) X.libPill=pill
 local mg=new("Frame",{Position=UDim2.fromOffset(14,12),Size=UDim2.fromOffset(13,13),BackgroundTransparency=1},pill)
 cor(mg,.5) new("UIStroke",{Color=C3(120,120,128),Thickness=2},mg)
 ctr(pill,29,27,2.5,7,C3(120,120,128),1,-45)
@@ -4893,7 +4897,7 @@ local cols=2
 local cardW=165
 local cardH=cardW
 local x,y=20+((ci-1)%cols)*(cardW+16),6+math.floor((ci-1)/cols)*(cardH+32)
-local g=fr(lib,x,y,cardW,cardH,C3(238,238,244),.06,30)
+local g=fr(lib,x,y,cardW,cardH,X.dockCol(),.06,30)
 local isz=66
 local sp=12
 for k=1,3 do if ids[k] then slot(g,ids[k],sp+((k-1)%2)*(isz+sp),sp+math.floor((k-1)/2)*(isz+sp),isz) end end
@@ -4923,10 +4927,10 @@ for l in ("ABCDEFGHIJKLMNOPQRSTUVWXYZ"):gmatch(".") do
 tx(listF,l,W-24,2+i*17,16,16,10,WHITE,F_B)
 tbtn(listF,W-30,2+i*17,30,17,function() if secY[l] then sf.CanvasPosition=Vector2.new(0,secY[l]) end end)
 i=i+1 end end
-f=field(pill,38,0,W-32-38,40,"App Library",{col=C3(28,28,32),pcol=C3(120,120,128),pad=0,ret="search",
+f=field(pill,38,0,W-32-38,40,"App Library",{col=X.dockInk(),pcol=C3(120,120,128),pad=0,ret="search",
 onFocus=function() listF.Visible=true lib.Visible=false X.libList=true buildList(f.text) end,
 on=buildList,
-onBlur=function() listF.Visible=false lib.Visible=true X.libList=false f.text="" f.refresh() end}) end
+onBlur=function() listF.Visible=false lib.Visible=true X.libList=false f.text="" f.refresh() end}) X.libField=f end
 do
 local ui
 conn(RunService.Heartbeat,function()
@@ -5440,13 +5444,7 @@ set(v) fill.Position=UDim2.fromOffset(0,174*(1-v)) fill.Size=UDim2.fromOffset(80
 sliderTile(202,S.bright,function(v) X.setBright(math.max(.1,v)) end,function(f)
 ctr(f,40,140,13,13,SUN,.5)
 for i=0,7 do local a=math.rad(i*45) ctr(f,40+math.sin(a)*13,140-math.cos(a)*13,2.6,5.5,SUN,1,i*45) end end)
-sliderTile(296,S.vol,function(v) S.vol=v end,function(f)
-ctr(f,27,140,7,11,VOLC,2) ctr(f,34,140,12,12,VOLC,2,45)
-for _,rad in ipairs({8,15}) do
-local c=new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromOffset(43,140),
-Size=UDim2.fromOffset(rad+3,rad*2+6),BackgroundTransparency=1,ClipsDescendants=true},f)
-local o=new("Frame",{Position=UDim2.fromOffset(-rad,3),Size=UDim2.fromOffset(rad*2,rad*2),
-BackgroundTransparency=1},c) cor(o,.5) new("UIStroke",{Color=VOLC,Thickness=2.3},o) end end)
+sliderTile(296,S.vol,function(v) S.vol=v end,function(f) X.volImg(f) end)
 local function small(x,y,on,col,glyph,cb,id)
 local f=tile(x,y,80,80,on,col,.5) glyph(f,on and col==WHITE and BLACK or WHITE)
 ccCol(f,col,on)
@@ -5592,11 +5590,7 @@ addSlider(f,"y",function(v) set(v) fill.Position=UDim2.fromOffset(0,SH2*(1-v)) f
 slider(2,S.bright,function(v) X.setBright(math.max(.1,v)) end,function(f)
 ctr(f,40,140,13,13,SUN,.5)
 for i=0,7 do local a=math.rad(i*45) ctr(f,40+math.sin(a)*13,140-math.cos(a)*13,2.6,5.5,SUN,1,i*45) end end)
-slider(3,S.vol,function(v) S.vol=v end,function(f)
-ctr(f,27,140,7,11,VOLC,2) ctr(f,34,140,12,12,VOLC,2,45)
-for _,rad in ipairs({8,15}) do
-local c=new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromOffset(43,140),Size=UDim2.fromOffset(rad+3,rad*2+6),BackgroundTransparency=1,ClipsDescendants=true},f)
-local o=new("Frame",{Position=UDim2.fromOffset(-rad,3),Size=UDim2.fromOffset(rad*2,rad*2),BackgroundTransparency=1},c) cor(o,.5) new("UIStroke",{Color=VOLC,Thickness=2.3},o) end end)
+slider(3,S.vol,function(v) S.vol=v end,function(f) X.volImg(f) end)
 -- Focus
 local fo=tile(x0,y0+4*P,2*d+10,d,S.focus,WHITE,.5) gl(fo,S.focus,PURPLE)
 local mo=ctr(fo,41,39,46,46,S.focus and PURPLE or C3(140,140,148),23)
@@ -6132,7 +6126,7 @@ for i,v in ipairs(S.recents) do if v==id then table.remove(S.recents,i) break en
 table.insert(S.recents,1,id) while #S.recents>6 do table.remove(S.recents) end end
 local function rectOf(o) return (o.AbsolutePosition-dev.AbsolutePosition)/dscale.Scale,o.AbsoluteSize/dscale.Scale end
 do
-local FX={a=0,w=0,ta=0,tw=0,sa=0,sw=0,t0=0,da=.36,dw=1,Z=1.025,R=.9}
+local FX={a=0,w=0,ta=0,tw=0,sa=0,sw=0,t0=0,da=.36,dw=1,Z=1,R=.9}
 local function apply()
 local hs=1-(1-FX.R)*FX.a
 homeS.Scale=hs
@@ -6164,7 +6158,7 @@ X.kbClose() snd("tap") S.busy=true X.homeFx(1,1,CFG.AppOpen,1)
 local p,s
 if src and src.Parent then p,s=rectOf(src) else p,s=Vector2.new(CX-30,CY-30),Vector2.new(60,60) end
 local host=new("CanvasGroup",{Position=UDim2.fromOffset(p.X,p.Y),Size=UDim2.fromOffset(s.X,s.Y),
-BackgroundColor3=d.c0,BorderSizePixel=0,GroupTransparency=.4},appL)
+BackgroundColor3=th().bg,BorderSizePixel=0,GroupTransparency=.4},appL)
 local cr=cor(host,14)
 local cont=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
 Size=UDim2.fromOffset(W,H),BackgroundTransparency=1},host)
@@ -9075,6 +9069,7 @@ X.setBright(math.clamp(S.bright-.1,.1,1)) end end)
 -- ---------------------------------------------------------------------
 local newApps={}
 local function registerApp(id,name,c0,c1,draw,acc,builder,fixed)
+if X.REMOVED[id] then return end
 def(id,name,c0,c1,draw,acc,fixed)
 B[id]=builder
 newApps[#newApps+1]=id
@@ -9443,7 +9438,7 @@ sf.CanvasSize=UDim2.fromOffset(0,760) end
 -- ---------------------------------------------------------------------
 -- Widgets
 -- ---------------------------------------------------------------------
-local function addWidget(d) X.WCAT[#X.WCAT+1]=d X.WBY[d.id]=d end
+local function addWidget(d) if d.app and X.REMOVED[d.app] then return end X.WCAT[#X.WCAT+1]=d X.WBY[d.id]=d end
 addWidget({id="activityw",name="Activity",size="s",app="fitness",glyph="A",bg=BLACK,draw=function(w,P)
 local mg,eg,sg=goals()
 Add.ring(w,79,79,56,12,clamp01(calsNow()/mg),RED,C3(66,20,28),48)
@@ -10528,6 +10523,7 @@ local function clamp01(v) return math.clamp(v,0,1) end
 local function fmtDur(s) s=math.max(0,math.floor(s)) return string.format("%d:%02d",math.floor(s/60),s%60) end
 local newApps={}
 local function registerApp(id,name,c0,c1,draw,acc,builder)
+if X.REMOVED[id] then return end
 def(id,name,c0,c1,draw,acc)
 B[id]=builder
 newApps[#newApps+1]=id
@@ -12891,7 +12887,7 @@ render() end)
 -- ---------------------------------------------------------------------
 -- WIDGETS: smart stack, tap-reactive music / toggles / tasks
 -- ---------------------------------------------------------------------
-local function addWidget(d) X.WCAT[#X.WCAT+1]=d X.WBY[d.id]=d end
+local function addWidget(d) if d.app and X.REMOVED[d.app] then return end X.WCAT[#X.WCAT+1]=d X.WBY[d.id]=d end
 addWidget({id="stackw",name="Smart Stack",size="s",app="clock",glyph="S",own=true,draw=function(w,P)
 local list={"calendar","activityw","habitsw","serverw","musicw"}
 local h=os.date("*t").hour
@@ -14041,6 +14037,10 @@ local c=X.dockFrost
 if c and c.Parent then
 local want=S.dark and C3(58,58,64) or C3(236,236,243)
 if c.BackgroundColor3~=want then tw(c,.3,{BackgroundColor3=want}) end end
+if X.toneLast~=S.dark then X.toneLast=S.dark pcall(function()
+if X.buildLib then X.buildLib() end
+if X.libPill then X.libPill.BackgroundColor3=X.dockCol() end
+if X.libField then X.libField.o.col=X.dockInk() X.libField.refresh() end end) end
 task.wait(1.5) end end)
 local base=X.applyBold
 local function boldOne(o)
@@ -15094,7 +15094,7 @@ local folder
 for _,it in ipairs(S.home[2]) do if type(it)=="table" and it.name=="Tools Plus" then folder=it end end
 local found=false
 for p=1,2 do for _,it in ipairs(S.home[p]) do if it=="lockfx" then found=true elseif type(it)=="table" and it.ids then for _,x in ipairs(it.ids) do if x=="lockfx" then found=true end end end end end
-if not found and not S.deleted.lockfx and not S.hidden.lockfx then
+if not X.REMOVED.lockfx and not found and not S.deleted.lockfx and not S.hidden.lockfx then
 if not folder then folder={folder=true,name="Tools Plus",ids={}} table.insert(S.home[2],folder) end
 table.insert(folder.ids,"lockfx") end
 safe("norm",X.normalize) safe("home",X.buildHome) end
