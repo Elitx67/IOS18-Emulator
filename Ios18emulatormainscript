@@ -185,6 +185,7 @@ local function tw(o,t,p,st,dr)
 local rm=S.rm and .3 or (X.animMul and X.animMul() or (X.tweakOn("fast") and .6 or 1))
 local pl=X.perfLevel and X.perfLevel() or 1
 if pl==3 then rm=rm*.5 elseif pl==2 then rm=rm*.8 end
+if X.appSlow then rm=rm*1.25 end
 local rest,sp={},{}
 for k,v in pairs(p) do if SPRP[k] and comps(v) then sp[k]=v else rest[k]=v end end
 if next(rest) then
@@ -6143,7 +6144,7 @@ apply()
 if ka>=1 and kw>=1 and FX.con then FX.con:Disconnect() FX.con=nil end end
 X.homeFx=function(ta,tw2,da,dw)
 if FX.con then FX.con:Disconnect() FX.con=nil end
-FX.sa,FX.sw,FX.ta,FX.tw=FX.a,FX.w,ta,tw2 FX.da,FX.dw=da or .36,dw or 1 FX.t0=os.clock()
+FX.sa,FX.sw,FX.ta,FX.tw=FX.a,FX.w,ta,tw2 FX.da,FX.dw=(da or .36)*(X.appSlow and 1.25 or 1),(dw or 1)*(X.appSlow and 1.25 or 1) FX.t0=os.clock()
 if FX.da<=0 and FX.dw<=0 then FX.a,FX.w=ta,tw2 apply() return end
 FX.con=conn(RunService.Heartbeat,step) end
 end
@@ -6401,7 +6402,7 @@ homeL.Visible=true
 a.host.Size=UDim2.fromOffset(W*k,H*k)
 a.host.Position=UDim2.fromOffset(CX-W*k/2+dx*.5,CY-H*k/2+math.min(0,dy)*.45)
 a.cs.Scale=k a.cr.CornerRadius=UDim.new(0,DEVICE.rad*k+14*p)
-elseif S.screen=="lock" and not S.fid then X.lockDrag(math.min(0,dy)) if X.teScrub then X.teScrub("home",math.clamp(-dy/(H*.6),0,1)) end end
+elseif S.screen=="lock" and not S.fid then X.lockDrag(math.min(0,dy)) if X.teScrub then X.teScrub("home",X.ease01(-dy/(H*.5))) end end
 elseif z=="ccpull" then
 local ddy=cur.bcc and -dy or dy
 local p=math.clamp(ddy/150,0,1)
@@ -6412,7 +6413,7 @@ elseif z=="ntf" then
 if dy>6 and not S.ncOpen and (S.screen=="home" or S.screen=="app") then
 cur.ncd=true X.stopSp(lockL)
 lockL.Visible=true lockL.GroupTransparency=0 X.wallLock.GroupTransparency=0 X.hveil.BackgroundTransparency=1 homeS.Scale=1
-lockL.Position=UDim2.new(.5,0,.5,-H*(1-math.clamp(dy/330,0,1))) if X.teScrub then X.teScrub("lock",math.clamp(dy/330,0,1)) end end
+lockL.Position=UDim2.new(.5,0,.5,-H*(1-math.clamp(dy/330,0,1))) if X.teScrub then X.teScrub("lock",X.ease01(dy/330)) end end
 elseif z=="body" then
 if S.screen=="home" then
 if not cur.dir and (math.abs(dx)>10 or math.abs(dy)>10) then
@@ -6743,7 +6744,7 @@ pcall(function()
 local app=S.app
 if not app or app==before or not app.host or not app.host.Parent then return end
 local h=app.host
-local k=(S.rm and .3 or 1)*(X.animMul and X.animMul() or 1)
+local k=(S.rm and .3 or 1)*(X.animMul and X.animMul() or 1)*1.25
 h.Rotation=tilt(src)
 TS:Create(h,TweenInfo.new(.62*k,Enum.EasingStyle.Back,Enum.EasingDirection.Out,0,false,0),{Rotation=0}):Play()
 if app.cs then
@@ -6764,7 +6765,7 @@ local ref=iconRefs and iconRefs[app.id]
 local r=0
 if ref and ref[3] then r=-7*math.clamp((ref[3]+(ref[5] or 60)/2-CX)/CX,-1,1) end
 if r==0 then r=3 end
-TS:Create(app.host,TweenInfo.new(.38,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Rotation=r}):Play()
+TS:Create(app.host,TweenInfo.new(.48,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Rotation=r}):Play()
 end)
 end
 -- vigilante: si el Home queda trabado (zoom, velo, tarjetas de apps sueltas) lo normaliza
@@ -14343,7 +14344,7 @@ safe("cap",applyCap)
 X.teScrub=function(to,p)
 local d=X.teDrag
 if not d or d.to~=to then d={to=to,v0=os.clock(),dur=.9} X.teDrag=d end
-d.p=p d.last=os.clock() end
+d.p=p d.last=os.clock() d.rel=nil end
 task.spawn(function()
 while gui.Parent do
 task.wait(.05)
@@ -15464,6 +15465,38 @@ X.lockNow() if mid then mid() end S.busy=true end
 o.dur=o.dur or 2.2
 X.boot(o) end end
 
+do
+X.ease01=function(v) v=math.clamp(v,0,1) return v*v*(3-2*v) end
+X.teRelease=function(commit)
+local d=X.teDrag if not d or not d.p then return end
+local tok=os.clock() d.rel=tok
+local from,to=d.p,commit and 1 or 0
+local dur=commit and .35 or .3
+d.last=os.clock()+10
+task.spawn(function()
+while X.teDrag==d and d.rel==tok do
+local k=math.clamp((os.clock()-tok)/dur,0,1)
+d.p=from+(to-from)*(1-(1-k)^3) d.last=os.clock()+10
+if k>=1 then break end
+task.wait() end
+if X.teDrag==d and d.rel==tok then X.teBias=(d.v0+d.p*d.dur)-os.clock() X.teDrag=nil end end) end
+local function wrap(name,fn)
+local prev=X[name]
+if not prev then return end
+X[name]=function(...) pcall(fn,...) return prev(...) end end
+wrap("lockSettle",function() X.teRelease(false) end)
+wrap("doUnlock",function() X.teRelease(true) end)
+wrap("openNC",function() X.teRelease(true) end)
+wrap("closeNC",function() X.teRelease(false) end)
+local function slow(name)
+local prev=X[name]
+if not prev then return end
+X[name]=function(...)
+X.appSlow=true local tk=os.clock() X.appSlowT=tk
+task.delay(.9,function() if X.appSlowT==tk then X.appSlow=false end end)
+return prev(...) end end
+slow("openApp") slow("closeApp")
+end
 if CFG.BootAnimation==false then
 S.busy=true offF.Visible=true
 task.delay(.4,function()
