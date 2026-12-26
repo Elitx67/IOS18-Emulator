@@ -2922,7 +2922,7 @@ X.CAT={
 for _,p in ipairs({
 {id="ripple",name="TouchRipple",author="Tapper",ver="1.0.0",sec="Animations",col=BLUE,desc="Shows a ripple wherever you touch the screen.",long="TouchRipple draws an expanding ring under every touch."},
 {id="wallcycle",name="WallCycle",author="Rotator",ver="1.1.0",sec="Tweaks",col=TEAL,desc="Changes the wallpaper automatically every 20 seconds.",long="WallCycle cycles through every installed wallpaper on its own."},
-{id="ios27anim",name="iOS27 Animations",author="DepthLab",ver="1.0.0",sec="Animations",col=C3(90,120,255),desc="Animaciones 3D de apps estilo iOS 26/27.",long="Las apps se abren y cierran como tarjetas inclinadas en 3D con rebote elástico, esquinas del tamaño de la pantalla y el Home retrocediendo con profundidad."},
+{id="ios27anim",name="iOS27 Animations",author="DepthLab",ver="1.0.0",sec="Animations",col=C3(90,120,255),desc="3D app animations in iOS 26/27 style.",long="Apps open and close as tilted 3D cards with an elastic bounce, screen-sized corners and a Home Screen that recedes with depth."},
 {id="iconshadow",name="Icon Shadows",author="DepthLab",ver="1.0.1",sec="Tweaks",col=C3(90,90,100),desc="Adds a soft outline to Home Screen icons.",long="Adds a subtle shadow ring around every app icon."},
 {id="bigclock",name="BigClock",author="Timely",ver="1.2.0",sec="Lock Screen",col=ORANGE,desc="Enlarges the Lock Screen clock.",long="Makes the Lock Screen time larger and easier to read."}}) do table.insert(X.CAT,p) end
 X.SOURCES={{"Procursus","apt.procurs.us","Default repository"},{"Dopamine Repo","repo.dopamine.app","Tweaks for Dopamine"},
@@ -4570,7 +4570,7 @@ X.closeFolder() X.buildHome() end)
 ctr(mb,13,13,22,22,RED,11) ctr(mb,13,13,12,2.4,WHITE,1) end end end
 local dots={}
 for i=1,2 do dots[i]=fr(homeL,CX-10.5+(i-1)*14,708+DOFF,7,7,WHITE,i==1 and 0 or .55,.5) end
-X.pgCap=fr(homeL,CX-45,711+DOFF-14,90,28,BLACK,1,.5)
+X.pgCap=fr(homeL,CX-40,711+DOFF-14,80,28,X.dockCol(),.45,.5)
 X.pgCapSt=new("UIStroke",{Color=WHITE,Thickness=.9,Transparency=1},X.pgCap)
 local pgSrch=tx(homeL,"Search",0,708+DOFF-6,W,18,13,WHITE,F_M,2)
 pgSrch.TextTransparency=1
@@ -4580,10 +4580,10 @@ local pgTok=0
 local function pgIdle()
 pgTok=pgTok+1 local tok=pgTok
 for _,d in ipairs(dots) do d.Visible=S.page<3 end
-tw(pgSrch,.2,{TextTransparency=1}) tw(X.pgCap,.2,{BackgroundTransparency=1}) tw(X.pgCapSt,.2,{Transparency=1})
+tw(pgSrch,.2,{TextTransparency=1}) X.pgCap.BackgroundColor3=X.dockCol() X.pgCap.Visible=S.page<3 tw(X.pgCap,.2,{BackgroundTransparency=.45}) tw(X.pgCapSt,.2,{Transparency=1})
 task.delay(1,function() if tok==pgTok and S.page<3 and not S.edit then
 for _,d in ipairs(dots) do tw(d,.3,{BackgroundTransparency=1}) end
-pgSrch.TextColor3=X.dockInk() X.pgCapSt.Color=X.dockInk() tw(pgSrch,.3,{TextTransparency=0}) tw(X.pgCapSt,.3,{Transparency=0}) end end) end
+pgSrch.TextColor3=X.dockInk() tw(pgSrch,.3,{TextTransparency=0}) end end) end
 X.pgIdle=pgIdle
 X.revealPrep=function()
 pages.Visible=false X.dockF.Visible=false
@@ -5564,7 +5564,7 @@ tbtn(md,246,14,42,50,function() X.musStep(1) end)
 local ap=ctr(md,309,39,46,46,C3(150,150,158),23) ap.BackgroundTransparency=.45
 for _,rad in ipairs({10,20}) do local o=ctr(md,309,37,rad,rad,TILE,rad/2) o.BackgroundTransparency=1 new("UIStroke",{Color=WHITE,Thickness=1.8},o) end
 ctr(md,309,45,8,8,WHITE,1,45)
--- avión / airdrop
+-- airplane / airdrop
 circ(0,2,S.air,ORANGE,function(f,c)
 ctr(f,39,38,5,36,c,2.5,45) ctr(f,37,40,28,5,c,2.5,45) ctr(f,29,49,13,4,c,2,45) end,
 function() S.air=not S.air X.refreshStatus() end)
@@ -5573,7 +5573,7 @@ circ(1,2,ad,BLUE,function(f,c)
 ctr(f,39,41,8,8,c,4)
 for _,rad in ipairs({26,42}) do local o=ctr(f,39,41,rad,rad,TILE,rad/2) o.BackgroundTransparency=1 new("UIStroke",{Color=c,Thickness=2.6},o) end end,
 function() S.airdrop=not ad end)
--- orientación / silencio
+-- orientation / silent
 circ(0,3,S.orient,RED,function(f,c)
 local oo=ctr(f,39,39,26,32,TILE,6) oo.BackgroundTransparency=1 new("UIStroke",{Color=on and c or c,Thickness=2.5},oo) ctr(f,39,42,12,10,c,2) end,
 function() X.closeCC() task.delay(.35,function() X.setLand(not X.land) end) end)
@@ -6216,14 +6216,21 @@ local cw,ch,gap=244,528,24
 local top=128
 local cards={}
 swc={off=0,base=0,cards=cards}
+local function place(k)
+local o=math.clamp(swc.off,0,math.max(0,#cards-1)*210)
+local r=-(k-1)+o/210
+return CX-cw/2+(r>=0 and r*210 or r*70),r end
 function swc.lay()
 for k,c in ipairs(cards) do
-local px=CX-cw/2+(k-1)*(cw+gap)+swc.off
-c.f.Position=UDim2.fromOffset(px,top+c.dy) c.name.Position=UDim2.fromOffset(px+4,top-36+c.dy) end end
+local px,r=place(k)
+local front=math.abs(r)<.5
+c.f.ZIndex=200-k c.name.ZIndex=200-k
+c.f.Position=UDim2.fromOffset(px,top+c.dy) c.name.Position=UDim2.fromOffset(px+(front and 0 or 8),top-40+c.dy)
+for _,t in ipairs(c.name:GetChildren()) do if t:IsA("TextLabel") then t.Visible=front end end end end
 function swc.cardAt(x,y)
 for k,c in ipairs(cards) do
-local px=CX-cw/2+(k-1)*(cw+gap)+swc.off
-if x>=px and x<=px+cw and y>=top-36 and y<=top+ch then return c end end end
+local px=place(k)
+if x>=px and x<=px+cw and y>=top-40 and y<=top+ch then return c end end end
 for _,id in ipairs(S.recents) do
 local d=APP[id]
 local f=new("CanvasGroup",{Size=UDim2.fromOffset(cw,ch),BackgroundColor3=th().bg,BorderSizePixel=0},swL)
@@ -6408,7 +6415,7 @@ local ddy=cur.bcc and -dy or dy
 local p=math.clamp(ddy/150,0,1)
 if ddy>6 then X.prepCC() end
 if S.ccBuilt then X.stopSp(ccL) X.stopSp(ccIn)
-ccL.GroupTransparency=1-p ccIn.Position=UDim2.fromOffset(0,(cur.bcc and 70 or -70)*(1-p)) local ccs=ccIn:FindFirstChild("ccsc") if not ccs then ccs=new("UIScale",{Name="ccsc"},ccIn) end ccs.Scale=.86+.14*p end
+ccL.GroupTransparency=1-p X.ccProgress(p) end
 elseif z=="ntf" then
 if dy>6 and not S.ncOpen and (S.screen=="home" or S.screen=="app") then
 cur.ncd=true X.stopSp(lockL)
@@ -6448,10 +6455,7 @@ if z=="slider" or z=="none" then return end
 if z=="ccpull" then
 if S.ccBuilt then
 if (c.bcc and -dy or dy)>70 then X.finishCC()
-else tw(ccL,.2,{GroupTransparency=1})
-task.delay(.22,function()
-if not S.ccOpen then
-ccL.Visible=false S.ccBuilt=false ccIn:ClearAllChildren() end end) end end
+else X.closeCC() end end
 elseif z=="ntf" then
 if dy>110 and (S.screen=="home" or S.screen=="app" or S.ncOpen) then X.openNC(c.ncd)
 elseif c.ncd then
@@ -6487,7 +6491,7 @@ elseif c.dir=="v" and dy>90 and S.page<3 and not S.edit then X.openSpot() end
 elseif S.screen=="switch" then
 local swc=X.sw()
 if swc then
-if c.dir=="h" then swc.base=swc.off
+if c.dir=="h" then swc.off=math.clamp(swc.off,0,math.max(0,#swc.cards-1)*210) swc.base=swc.off swc.lay()
 elseif c.dir=="v" and c.card then
 if c.card.dy<-120 then swc.remove(c.card) else c.card.dy=0 swc.lay() end end end end end end)
 local lastSec=-1
@@ -8632,11 +8636,11 @@ addT({id="unlock26",name="26Unlock",author="Blu_tek",ver="1.0.0",sec="Animations
 desc="iOS 26-style center-out unlock wave for the unlock animation.",
 long="26Unlock replaces the unlock animation with the iOS 26 one: the Lock Screen slides away and the Home Screen icons fly in from the middle of the screen, settling in a wave that moves from the center out to the edges while the Dock rises last."})
 addT({id="cc26",name="26Cc",author="Blu_tek",ver="1.0.0",sec="Control Center",col=C3(150,150,160),
-desc="Control Center estilo iOS 26 con botones de cristal.",
-long="26Cc rediseña el Control Center al estilo iOS 26: botones circulares de cristal con borde blanco, Wi-Fi, datos, espejo y Bluetooth arriba, reproductor en píldora, controles de brillo y volumen en píldoras altas y el resto de controles en una cuadrícula de círculos."})
+desc="iOS 26 style Control Center with glass buttons.",
+long="26Cc redesigns Control Center in iOS 26 style: round glass buttons with a white edge, Wi-Fi, data, mirroring and Bluetooth on top, a pill player, tall brightness and volume pills and the other controls in a circle grid."})
 addT({id="aod8",name="AOD 8+",author="Blu_tek",ver="1.0.0",sec="Lock Screen",col=C3(40,40,46),
-desc="Always On Display para el iPhone 8 Plus.",
-long="AOD 8+ añade la pantalla siempre activa al iPhone 8 Plus, que no la tiene de serie. Solo tiene efecto en el 8 Plus; en los demás dispositivos el Always On Display sigue funcionando como siempre desde Ajustes."})
+desc="Always On Display for iPhone 8 Plus.",
+long="AOD 8+ adds an always-on screen to iPhone 8 Plus, which lacks it by default. It only affects the 8 Plus. Other devices keep using Always On Display from Settings."})
 addT({id="dtlock",name="DoubleTap2Lock",sec="Home Screen",col=C3(255,90,95),
 desc="Double-tap an empty spot on the Home Screen to lock the device.",
 long="DoubleTap2Lock puts the device to sleep when you double-tap any empty area of the Home Screen, so you never have to reach for the side button.",
@@ -15400,6 +15404,977 @@ local order={"landscape","auto","portrait"}
 local cur=S.opt.gameOri or "auto" local i=1 for k,v in ipairs(order) do if v==cur then i=k end end
 Add.setGameOri(order[i%#order+1]) end
 if S.opt.gameOri then task.delay(1.5,function() Add.setGameOri(S.opt.gameOri,true) end) end
+end)()
+
+;(function()
+local Add=X.add
+local BL=C3(0,122,255)
+local E,sheet,panel,gallery,menu
+local function kill(o) if o then o:Destroy() end end
+local function box(par,x,y,w,h,col,tr,r) return fr(par,x,y,w,h,col,tr,r) end
+local function btn(par,x,y,w,h,col,tr,r,cb,text,size,tc)
+local b=new("TextButton",{Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),BackgroundColor3=col or WHITE,
+BackgroundTransparency=tr or 0,Text=text or "",TextSize=size or 16,TextColor3=tc or BLACK,Font=F_M,AutoButtonColor=false,BorderSizePixel=0},par)
+if r then cor(b,r) end
+b.MouseButton1Click:Connect(function() if dragged then return end snd("tap") cb() end) return b end
+local function ring(par,cx,cy,w,h,col,th_,r)
+local o=ctr(par,cx,cy,w,h,col,r or math.min(w,h)/2) o.BackgroundTransparency=1
+new("UIStroke",{Color=col,Thickness=th_},o) return o end
+local function hex(c) return string.format("%02X%02X%02X",math.floor(c.R*255+.5),math.floor(c.G*255+.5),math.floor(c.B*255+.5)) end
+local function unhex(s) local r,g,b=s:match("^#?(%x%x)(%x%x)(%x%x)$") if r then return Color3.fromRGB(tonumber(r,16),tonumber(g,16),tonumber(b,16)) end end
+
+local oldCol=X.lockCol
+X.lockCol=function() local c=S.lock.custom if c then return Color3.fromRGB(c[1],c[2],c[3]) end return oldCol() end
+local function setColor(c)
+S.lock.custom={math.floor(c.R*255+.5),math.floor(c.G*255+.5),math.floor(c.B*255+.5)} S.lock.hue=2 X.applyLockStyle() end
+
+local function sheetBase(h,col,tr,z)
+local p=box(lockL,0,H,W,h,col,tr,30) p.ZIndex=z p.Active=true p.ClipsDescendants=true
+tw(p,.35,{Position=UDim2.fromOffset(0,H-h)}) return p end
+local function closeBtn(p,cb)
+local b=btn(p,W-48,14,32,32,C3(120,120,128),.84,16,cb)
+for _,a in ipairs({45,-45}) do ctr(b,16,16,17,2.6,C3(110,110,116),1.3,a) end end
+
+local colorSheet
+local function openColors()
+kill(colorSheet)
+local p=sheetBase(584,C3(242,244,243),0,46) colorSheet=p
+local d=box(p,20,16,28,28,WHITE,1)
+ctr(d,11,17,6,20,BL,3,45) ctr(d,19,9,9,13,BL,4,45) ctr(d,16,12,16,4,BL,2,45)
+tx(p,"Colors",0,14,W,32,19,BLACK,F_B)
+closeBtn(p,function() kill(colorSheet) colorSheet=nil end)
+local seg=box(p,17,61,356,34,C3(228,229,231),0,9)
+local body=box(p,0,100,W,344,WHITE,1)
+local prev=box(p,17,451,84,84,X.lockCol(),0,12)
+local repaint={}
+local function refresh() prev.BackgroundColor3=X.lockCol() for _,f in ipairs(repaint) do f() end end
+local function pick(c) setColor(c) refresh() end
+local function grid()
+local g=new("CanvasGroup",{Position=UDim2.fromOffset(17,11),Size=UDim2.fromOffset(356,297),BorderSizePixel=0},body) cor(g,9)
+local rows={
+"FFFFFF EBEBEB D6D6D6 C2C2C2 ADADAD 9A9A9A 878787 757575 636363 515151 3F3F3F 000000",
+"0D4457 0D2962 180C42 370F46 461125 67120C 67290D 643F0C 61480B 6D6807 585E0D 324A1B",
+"0B5870 0E3C88 24145C 511965 611C35 901E0D 87350C 835309 806008 908905 747B0F 426124",
+"097697 0C4EB5 371482 6E2589 86274A C1260C B64709 AE6D05 A97E04 C4BC00 9CA60F 537F2C",
+"0590B9 0A60E0 4427A1 862DAA A42F5A EC2E0A E05706 D58503 D29E02 F5EC00 C3D117 689F36",
+"03A4DB 0869FF 592EBE A234C6 C23666 FF461B FF6D03 FFAB01 FDC700 FEFB41 D9EC37 77BC41",
+"02C8FD 3D8AFF 683AF5 C43EFA EC4180 FF6553 FF8749 FEB43F FECB3E FFF76B E4EF65 96D35F",
+"52D6FC 75A8FF 8C55FF D65AFF F073A0 FF8D83 FFA57D FFC777 FFD977 FFF994 EAF28F B1DD8B",
+"93E3FD A7C6FF B28DFF E293FF F4A4C0 FFB5AF FFC5AB FFD9A8 FEE4A8 FFFBB9 F2F7B7 CDE8B5",
+"CBF0FF D3E2FF D9C9FE EFCAFF F9D3E0 FFDBD8 FFE2D6 FFECD4 FFF2D5 FEFCDD F7FADB DFEED4"}
+local mark=box(g,0,0,31,31,WHITE,1,4) mark.ZIndex=3
+local ms=new("UIStroke",{Color=WHITE,Thickness=3,Transparency=1},mark)
+for r,line in ipairs(rows) do local c=0
+for h in line:gmatch("%x+") do
+local x,y,col=math.floor(c*356/12),math.floor((r-1)*29.7),unhex(h)
+btn(g,x,y,30,30,col,0,nil,function() mark.Position=UDim2.fromOffset(x,y) ms.Transparency=0 pick(col) end)
+c=c+1 end end end
+local function spectrum()
+local g=box(body,17,11,356,297,WHITE,0)
+local kp={} local hues={0,1/12,1/6,1/3,1/2,2/3,5/6,1}
+for i,h in ipairs(hues) do kp[i]=ColorSequenceKeypoint.new(h,Color3.fromHSV(h%1,1,1)) end
+new("UIGradient",{Rotation=90,Color=ColorSequence.new(kp)},g)
+local function veil(col,a,b)
+local v=box(g,0,0,356,297,col,0)
+new("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,a[1]),NumberSequenceKeypoint.new(.5,a[2]),NumberSequenceKeypoint.new(1,b)})},v) end
+veil(WHITE,{0,1},1) veil(BLACK,{1,1},0)
+local kn=ctr(body,373,11,28,28,X.lockCol(),14) kn.ZIndex=4 new("UIStroke",{Color=WHITE,Thickness=3},kn)
+local hit=btn(g,0,0,356,297,WHITE,1,nil,function() end)
+local down=false
+local function at(i)
+local fx=math.clamp((i.Position.X-hit.AbsolutePosition.X)/hit.AbsoluteSize.X,0,1)
+local fy=math.clamp((i.Position.Y-hit.AbsolutePosition.Y)/hit.AbsoluteSize.Y,0,1)
+local sat=fx<.5 and fx*2 or 1 local val=fx<.5 and 1 or 1-(fx-.5)*2
+pick(Color3.fromHSV(fy%1,sat,val)) kn.Position=UDim2.fromOffset(17+fx*356,11+fy*297) kn.BackgroundColor3=X.lockCol() end
+local function isP(i) return i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch end
+hit.InputBegan:Connect(function(i) if isP(i) then down=true at(i) end end)
+hit.InputChanged:Connect(function(i) if down and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then at(i) end end)
+hit.InputEnded:Connect(function(i) if isP(i) then down=false end end) end
+local function sliders_()
+local function field_(x,y,w)
+local t=new("TextBox",{Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,39),BackgroundColor3=WHITE,TextColor3=BLACK,
+Font=F_M,TextSize=18,Text="",ClearTextOnFocus=false,BorderSizePixel=0},body) cor(t,9) return t end
+for k,nm in ipairs({"RED","GREEN","BLUE"}) do
+local y=(k-1)*81
+tx(body,nm,17,y+10,100,18,13,C3(134,134,139),F_B,XL)
+local tr=box(body,17,y+35,256,39,WHITE,0,.5)
+local gr=new("UIGradient",{},tr)
+local kn=ctr(tr,19,19.5,35,35,BLACK,.5) new("UIStroke",{Color=C3(242,242,242),Thickness=3},kn)
+local val=field_(291,y+35,82)
+local function set(n)
+local c=X.lockCol() local t={c.R,c.G,c.B} t[k]=math.clamp(n,0,255)/255 pick(Color3.new(t[1],t[2],t[3])) end
+repaint[#repaint+1]=function()
+if not tr.Parent then return end
+local c=X.lockCol() local t={c.R,c.G,c.B}
+local a,b={c.R,c.G,c.B},{c.R,c.G,c.B} a[k]=0 b[k]=1
+gr.Color=ColorSequence.new(Color3.new(a[1],a[2],a[3]),Color3.new(b[1],b[2],b[3]))
+kn.BackgroundColor3=c kn.Position=UDim2.fromOffset(19+t[k]*218,19.5)
+val.Text=tostring(math.floor(t[k]*255+.5)) end
+addSlider(tr,"x",function(v) v=math.clamp(v,0,1) set(v*255) return v end)
+val.FocusLost:Connect(function() set(tonumber(val.Text) or 0) end) end
+local l=tx(body,"Display P3 Hex Color #",17,250,240,60,16,BL,F_R,XR) l.TextWrapped=true
+local hx=field_(273,277,100)
+repaint[#repaint+1]=function() if hx.Parent then hx.Text=hex(X.lockCol()) end end
+hx.FocusLost:Connect(function() local c=unhex(hx.Text) if c then pick(c) else hx.Text=hex(X.lockCol()) end end) end
+local tabs,views={},{grid,spectrum,sliders_}
+local function show(i)
+for k,b in ipairs(tabs) do b.BackgroundTransparency=k==i and 0 or 1 end
+for _,c in ipairs(body:GetChildren()) do c:Destroy() end
+for _,c in ipairs(p:GetChildren()) do if c.Name=="knob" then c:Destroy() end end
+repaint={} views[i]() refresh() end
+for i,n in ipairs({"Grid","Spectrum","Sliders"}) do
+tabs[i]=btn(seg,2+(i-1)*118,3,116,28,WHITE,1,7,function() show(i) end,n,14) end
+local favs=box(p,126,452,W-126,84,WHITE,1)
+local function drawFavs()
+for _,c in ipairs(favs:GetChildren()) do c:Destroy() end
+local list={"000000","0869FF","34C759","FFCC00","FF3B30"}
+for _,h in ipairs(S.lock.favs or {}) do list[#list+1]=h end
+for i,h in ipairs(list) do if i<10 then
+local j=i<=5 and i-1 or i-5
+local x,y=j*52,i<=5 and 0 or 51
+btn(favs,x,y,32,32,unhex(h),0,16,function() pick(unhex(h)) end) end end
+local n=math.min(#list,9)
+local j=n<5 and n or n-4
+local plus=btn(favs,j*52,n<5 and 0 or 51,32,32,C3(218,218,218),0,16,function()
+S.lock.favs=S.lock.favs or {}
+if #S.lock.favs<3 then S.lock.favs[#S.lock.favs+1]=hex(X.lockCol()) drawFavs() end end)
+ctr(plus,16,16,15,2.6,C3(80,80,84),1) ctr(plus,16,16,2.6,15,C3(80,80,84),1)
+plus.Visible=#(S.lock.favs or {})<3 end
+drawFavs() show(1) end
+
+local function face(f)
+if f[2] then return Font.new(f[2],Enum.FontWeight.Bold,f[3] and Enum.FontStyle.Italic or Enum.FontStyle.Normal) end
+return f[4] end
+X.fontPanel=function(on)
+if not on then kill(colorSheet) colorSheet=nil kill(panel) panel=nil return end
+if panel then return end
+local p=sheetBase(341,C3(206,214,221),.03,42) panel=p
+local globe=btn(p,19,16,28,28,WHITE,1,nil,function() S.lock.num=((S.lock.num or 1)%3)+1 X.applyLockStyle() end)
+ring(globe,14,14,23,23,BL,2) ring(globe,14,14,10,23,BL,1.6,5)
+ctr(globe,14,14,2,23,BL,1) ctr(globe,14,10,21,1.8,BL,1) ctr(globe,14,19,21,1.8,BL,1)
+tx(p,"Font & Color",0,14,W,32,19,BLACK,F_B)
+closeBtn(p,function() X.fontPanel(false) end)
+local function scroller(y,h,cw)
+return new("ScrollingFrame",{Position=UDim2.fromOffset(0,y),Size=UDim2.fromOffset(W,h),BackgroundTransparency=1,BorderSizePixel=0,
+ScrollBarThickness=0,ScrollingDirection=Enum.ScrollingDirection.X,CanvasSize=UDim2.fromOffset(cw,0)},p) end
+local fs=scroller(66,72,80+#X.LFONTS*104)
+local marks={}
+local function fsel() for i,m in ipairs(marks) do m.Transparency=S.lock.font==i and 0 or 1 end end
+for i,f in ipairs(X.LFONTS) do
+local b=btn(fs,41+(i-1)*104,3,79,65,WHITE,1,14,function() S.lock.font=i X.applyLockStyle() fsel() end,"12",48)
+b.FontFace=face(f)
+marks[i]=new("UIStroke",{Color=BL,Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},b) end
+fsel()
+for i=0,39 do local h=4+i*.28 box(p,37+i*7.9,171-h/2,8.4,h,C3(72,72,76),0) end
+local hit=box(p,37,154,316,34,WHITE,1)
+local kn=ctr(p,37+316*(S.lock.weight or .8),171,36,36,C3(72,72,76),18) new("UIStroke",{Color=WHITE,Thickness=2},kn)
+addSlider(hit,"x",function(v) v=math.clamp(v,0,1) S.lock.weight=v kn.Position=UDim2.fromOffset(37+316*v,171) X.applyLockStyle() return v end)
+box(p,0,215,W,1,C3(150,156,162),0)
+local cols={"","FFFFFF","RAINBOWBAR","91E5FD","B4CFFF","DCCBFF","E496FE","FFD1BD","FFE1B7","FFEBB7","FFFDD4","F4F9C8","D2EBBC","WHEEL"}
+local cs=scroller(240,50,40+#cols*55)
+local sel={}
+local function csel(n) for i,m in pairs(sel) do m.Transparency=i==n and 0 or 1 end end
+for i,h in ipairs(cols) do
+local x=38+(i-1)*55
+local holder=box(cs,x-5,3,45,45,WHITE,1,22.5)
+sel[i]=new("UIStroke",{Color=BL,Thickness=3,Transparency=1},holder)
+local b=btn(cs,x,8,35,35,unhex(h) or WHITE,0,18,function()
+csel(i)
+if h=="WHEEL" then openColors()
+elseif h=="" then
+if S.lock.hue==1 and not S.lock.custom then S.lock.glass=not S.lock.glass else S.lock.custom=nil S.lock.hue=1 end
+X.applyLockStyle()
+elseif h=="RAINBOWBAR" then setColor(Color3.fromRGB(234,185,21))
+else setColor(unhex(h)) end end)
+local seq
+if h=="" then seq={C3(150,190,230),C3(215,235,195)}
+elseif h=="RAINBOWBAR" then seq={C3(70,220,160),C3(245,185,20),C3(250,80,60)}
+elseif h=="WHEEL" then seq={C3(80,230,90),C3(245,220,60),C3(240,70,90),C3(170,60,230)} end
+if seq then local k={} for n,c in ipairs(seq) do k[n]=ColorSequenceKeypoint.new((n-1)/(#seq-1),c) end
+new("UIGradient",{Color=ColorSequence.new(k),Rotation=h=="WHEEL" and 45 or 0},b) end
+if h~="WHEEL" and not S.lock.custom and h=="" and S.lock.hue==1 then sel[i].Transparency=0 end end end
+
+local CTL={{"calc","Calculator"},{"focus","Focus"},{"timer","Timer"},{"flash","Flashlight"},{"camera","Camera"},{"voice","Recorder"},{"notes","Note"}}
+local function icon(g,id,cx,cy,bg)
+local function r(x,y,w,h,rd,col) return ctr(g,cx+x,cy+y,w,h,col or WHITE,rd or 1) end
+if id=="calc" then r(0,0,20,30,4) r(0,-9,14,6,1,bg) for i=-1,1 do for j=0,2 do r(i*5.5,j*5.5,3.4,3.4,1.7,bg) end end
+elseif id=="focus" then r(0,0,26,26,13) r(7,-5,22,22,11,bg)
+elseif id=="timer" then ring(g,cx,cy,25,25,WHITE,2.6) ctr(g,cx-3,cy-3,3,11,WHITE,1.5,-45)
+elseif id=="flash" then r(0,-10,15,7,2) r(0,5,10,23,3) r(0,1,3,7,1.5,bg)
+elseif id=="camera" then r(0,2,28,19,5) r(0,-9,12,5,2) r(0,2,11,11,5.5,bg) r(0,2,6,6,3)
+elseif id=="voice" then for i,h in ipairs({8,18,28,14,22,9}) do r((i-3.5)*5,0,2.6,h,1.3) end
+else r(0,0,22,28,4) for i=-1,1 do r(0,i*6,13,2,1,bg) end end end
+
+local paintEditor
+local function openGallery(key)
+kill(gallery)
+local p=box(lockL,0,H,W,H-62,C3(80,78,84),.02,34) p.ZIndex=44 p.Active=true gallery=p
+tw(p,.35,{Position=UDim2.fromOffset(0,62)})
+local function close() kill(gallery) gallery=nil end
+btn(p,150,6,90,18,WHITE,1,nil,close) box(p,175,13,40,5,C3(140,138,145),0,.5)
+local s=box(p,30,30,330,52,C3(104,102,109),0,16)
+ring(s,88,25,15,15,C3(190,188,194),2) ctr(s,97,34,8,2,C3(190,188,194),1,45)
+local q=new("TextBox",{Position=UDim2.fromOffset(110,0),Size=UDim2.fromOffset(200,52),BackgroundTransparency=1,Text="",
+PlaceholderText="Search Controls",PlaceholderColor3=C3(190,188,194),TextColor3=WHITE,Font=F_R,TextSize=20,TextXAlignment=XL,ClearTextOnFocus=false},s)
+local g=box(p,0,100,W,400,WHITE,1)
+local function fill()
+for _,c in ipairs(g:GetChildren()) do c:Destroy() end
+local n=0
+for _,c in ipairs(CTL) do if c[2]:lower():gsub("%-\n",""):find(q.Text:lower(),1,true) then
+local cx,cy=58+(n%4)*91,30+math.floor(n/4)*92 n=n+1
+local b=btn(g,cx-28,cy-28,56,56,C3(105,103,110),0,28,function() S.lock[key]=c[1] Add.paintLockBtns() close() paintEditor() end)
+icon(b,c[1],28,28,C3(105,103,110))
+local l=tx(g,c[2],cx-45,cy+32,90,30,12,C3(175,173,180),F_R) l.TextYAlignment=Enum.TextYAlignment.Top end end end
+q:GetPropertyChangedSignal("Text"):Connect(fill) fill() end
+
+local function openMenu(x,y,w,title,items,cur,cb)
+kill(menu)
+local dim=btn(E,0,0,W,H,BLACK,1,nil,function() kill(menu) menu=nil end) menu=dim dim.ZIndex=5
+local top=title and 36 or 0
+local m=box(dim,x,y-top-#items*48,w,top+#items*48,C3(218,226,232),.03,15)
+if title then tx(m,title,35,0,w-40,36,13,C3(130,134,140),F_R,XL) end
+for i,n in ipairs(items) do
+local yy=top+(i-1)*48
+if i>1 or title then box(m,0,yy,w,1,C3(160,166,172),.3) end
+if i==cur then ctr(m,17,yy+27,7,2.2,BLACK,1,45) ctr(m,23,yy+24,13,2.2,BLACK,1,-52) end
+btn(m,0,yy,w,48,WHITE,1,nil,function() cb(i) kill(menu) menu=nil end)
+tx(m,n,35,yy,w-40,48,18,BLACK,F_R,XL).Active=false end end
+
+local centers={}
+paintEditor=function()
+if not E then return end
+for _,c in ipairs(E:GetChildren()) do c:Destroy() end
+menu=nil
+local snap=E:GetAttribute("wall")
+btn(E,11,11,74,30,C3(255,240,235),.1,15,function()
+S.wall=snap S.img=E:GetAttribute("img")
+for k in pairs(S.lock) do S.lock[k]=nil end for k,v in pairs(X.lockSnap or {}) do S.lock[k]=v end
+X.applyWalls() X.applyLockStyle() Add.paintLockBtns() X.lockEdit(false) end,"Cancel",15,C3(165,105,90))
+btn(E,305,11,74,30,BL,0,15,function() X.lockEdit(false) end,"Done",16,WHITE)
+local function outline(y,h) local o=box(E,17,y,356,h,WHITE,1,18) new("UIStroke",{Color=WHITE,Transparency=.7,Thickness=2.5},o) return o end
+outline(87,34) outline(125,100)
+local wid=outline(234,92)
+btn(wid,0,0,356,92,WHITE,1,18,function()
+local list={"battery","calendar","reminders","steps","weather","focus"}
+if not S.lock.widget then S.lock.widget=true S.lock.wk=list[1]
+else local i=1 for k,v in ipairs(list) do if v==S.lock.wk then i=k end end
+if i==#list then S.lock.widget=false else S.lock.wk=list[i+1] end end
+paintEditor() end)
+if not S.lock.widget then
+local c=ctr(wid,105,46,17,17,WHITE,8.5) c.BackgroundTransparency=.2
+ctr(wid,105,46,9,2,C3(230,140,140),1) ctr(wid,105,46,2,9,C3(230,140,140),1)
+tx(wid,"ADD WIDGETS",119,34,170,24,16,WHITE,F_B,XL).TextTransparency=.2 end
+tx(E,WALLS[S.wall].n,0,H-248,W,26,18,WHITE,F_M)
+local n=#WALLS
+local pill=box(E,CX-(n*20+20)/2,H-214,n*20+20,28,WHITE,.6,14)
+for i=1,n do
+local d=ctr(pill,20+(i-1)*20,14,8,8,i==S.wall and WHITE or C3(90,100,110),4)
+btn(pill,d.Position.X.Offset-10,0,20,28,WHITE,1,nil,function() S.wall=i S.img=WALLS[i].a X.applyWalls() paintEditor() end) end
+local lay=btn(E,47,H-219,38,38,WHITE,1,nil,function()
+openMenu(31,H-226,270,nil,{"Depth Effect: On","Depth Effect: Off"},S.lock.depth and 1 or 2,function(i) S.lock.depth=(i==1) end) end)
+for _,yy in ipairs({25,14}) do ctr(lay,19,yy,18,18,WHITE,4,45) end
+local ap=btn(E,305,H-219,38,38,WHITE,1,nil,function()
+local cur=S.opt.autoDark and 1 or (S.dark and 3 or 2)
+openMenu(87,H-226,271,"Appearance",{"Automatic","Light","Dark"},cur,function(i)
+S.opt.autoDark=(i==1)
+if i>1 then S.dark=(i==3) else local h=os.date("*t").hour S.dark=(h>=20 or h<7) end
+X.theme() end) end)
+ring(ap,19,19,23,23,WHITE,3) ctr(ap,19,19,10,10,WHITE,5) box(ap,19,8,11,22,WHITE,.25,5)
+box(E,43,H-160,304,1,WHITE,.8)
+for i,key in ipairs({"b1","b2"}) do
+local c=centers[i]
+local o=box(E,c[1]-33,c[2]-33,66,66,WHITE,1,33) new("UIStroke",{Color=C3(130,180,200),Transparency=.55,Thickness=3},o)
+local empty=(S.lock[key] or "none")=="none"
+btn(o,0,0,66,66,WHITE,1,33,function() openGallery(key) end)
+if empty then ctr(o,33,33,22,2.4,WHITE,1).BackgroundTransparency=.5 ctr(o,33,33,2.4,22,WHITE,1).BackgroundTransparency=.5
+else
+local m=btn(o,-4,-4,26,26,C3(170,190,200),0,13,function() S.lock[key]="none" Add.paintLockBtns() paintEditor() end)
+ctr(m,13,13,13,2.6,BLACK,1) end end end
+
+local oldEdit=X.lockEdit
+X.lockEdit=function(on)
+local was=S.lockEditing and true or false
+local wall,img=S.wall,S.img
+oldEdit(on)
+if not on then X.fontPanel(false) kill(gallery) gallery=nil kill(E) E=nil menu=nil return end
+if was or not S.lockEditing then return end
+for _,c in ipairs(lockL:GetChildren()) do if c:IsA("Frame") and c.ZIndex==30 and c.Size.X.Offset==W then c.Visible=false end end
+for i,f in ipairs({X.lockFB or false,X.lockCB or false}) do
+local cx,cy=i==1 and 77 or W-77,H-81
+if f then
+cx=(f.AbsolutePosition.X-lockL.AbsolutePosition.X+f.AbsoluteSize.X/2)/dscale.Scale
+cy=(f.AbsolutePosition.Y-lockL.AbsolutePosition.Y+f.AbsoluteSize.Y/2)/dscale.Scale end
+centers[i]={cx,cy} end
+tw(lockS,.4,{Scale=1}) tw(lockIn,.4,{Position=UDim2.fromScale(.5,.5)})
+tw(X.wls,.4,{Scale=1}) tw(X.wallLock,.4,{Position=UDim2.fromScale(.5,.5)})
+tw(cgStroke,.2,{Transparency=1})
+E=box(lockL,0,0,W,H,WHITE,1) E.ZIndex=31
+E:SetAttribute("wall",wall) E:SetAttribute("img",img)
+paintEditor() end
+end)()
+
+;(function()
+local BL=C3(0,122,255)
+local bar,over,mode
+local homeApi={}
+local function btn(par,x,y,w,h,col,tr,r,cb,text,size,tc)
+local b=new("TextButton",{Position=UDim2.fromOffset(x,y),Size=UDim2.fromOffset(w,h),BackgroundColor3=col or WHITE,
+BackgroundTransparency=tr or 0,Text=text or "",TextSize=size or 16,TextColor3=tc or BLACK,Font=F_M,AutoButtonColor=false,BorderSizePixel=0},par)
+if r then cor(b,r) end
+b.MouseButton1Click:Connect(function() if dragged then return end snd("tap") cb() end) return b end
+local function outline(par,x,y,w,h,r,col,th_)
+local o=fr(par,x,y,w,h,WHITE,1,r) new("UIStroke",{Color=col,Thickness=th_},o) return o end
+
+local function close()
+if not mode then return end
+local was=mode mode=nil S.menu=false
+if over then over:Destroy() over=nil end
+X.pagesG.Visible=true
+if S.page<3 then X.dockF.Visible=true end
+if was=="gallery" then X.rebuildWidgets() end end
+
+local function start(name)
+close() mode=name S.menu=true
+over=fr(homeL,0,0,W,H,WHITE,1) over.ZIndex=8 return over end
+
+local function visible(n) return not (n<3 and S.opt["pageOff"..n]) end
+local function paintDots()
+for _,d in ipairs(homeL:GetChildren()) do
+if d:IsA("Frame") and d.Size.X.Offset==7 and d.Size.Y.Offset==7 then
+local i=math.floor((d.Position.X.Offset-(CX-10.5))/14+1.5)
+d.Visible=S.page<3 and visible(i) end end end
+local oldPage=setPage
+setPage=function(n,instant)
+if not visible(n) then
+if n>=S.page then n=n+1 else n=(n-1>=1) and n-1 or n+1 end end
+oldPage(n,instant) paintDots() end
+X.setPage=setPage
+
+local function autoIcons()
+if S.opt.iconAuto then S.icons=S.dark and 2 or 1 X.restyle() end end
+local oldTheme=X.theme
+X.theme=function() oldTheme() autoIcons() X.pgCap.BackgroundColor3=X.dockCol() end
+
+S.hue=S.hue or .02
+local oldStyle=styleIcon
+styleIcon=function(b,d)
+oldStyle(b,d)
+if S.icons~=3 then return end
+b:FindFirstChildOfClass("UIGradient").Color=ColorSequence.new(C3(66,66,66),C3(27,27,27))
+if d.fixed then return end
+local tint=Color3.fromHSV(S.hue or .02,S.sat or .26,1)
+for _,o in ipairs(b:GetDescendants()) do
+if o:IsA("TextLabel") then o.TextColor3=tint
+elseif o:IsA("Frame") and orig[o] then
+local l=lum(orig[o])
+o.BackgroundColor3=(l>.38 or l<.2) and tint or tint:Lerp(BLACK,.35) end end end
+
+local dim=fr(homeL,0,0,W,H,BLACK,S.opt.dimWall and .65 or 1) dim.ZIndex=0 dim.Active=false
+
+local function customize()
+X.edit(false)
+local p=start("custom")
+btn(p,0,0,W,H-184,WHITE,1,nil,close)
+local sh=fr(p,0,H,W,184,C3(215,224,230),.08,30) sh.Active=true
+local dismiss=p:FindFirstChildOfClass("TextButton")
+local extra,dropper
+local function tintPanel()
+local on=not S.opt.iconAuto and S.icons==3
+local h=on and 319 or 184
+dismiss.Size=UDim2.fromOffset(W,H-h)
+tw(sh,.35,{Size=UDim2.fromOffset(W,h),Position=UDim2.fromOffset(0,H-h)})
+if extra then extra:Destroy() extra=nil end
+dropper.Visible=on
+if not on then return end
+extra=fr(sh,0,0,W,319,WHITE,1)
+local function hueCol() return Color3.fromHSV(S.hue,.82,1) end
+local function track(y)
+local t=fr(extra,21,y-18,348,36,WHITE,0,18)
+local g=new("UIGradient",{},t)
+local k=ctr(t,18,18,36,36,WHITE,18) new("UIStroke",{Color=WHITE,Thickness=3},k)
+return t,g,k end
+local t1,g1,k1=track(226)
+local t2,g2,k2=track(287)
+local kp={}
+for i=0,6 do kp[#kp+1]=ColorSequenceKeypoint.new(i/6,Color3.fromHSV((i/6)%1,.75,1)) end
+g1.Color=ColorSequence.new(kp)
+local function paint()
+g2.Color=ColorSequence.new(hueCol(),WHITE)
+k1.Position=UDim2.fromOffset(18+S.hue*312,18) k1.BackgroundColor3=hueCol()
+local s2=S.sat or .26
+k2.Position=UDim2.fromOffset(18+(1-s2/.82)*312,18) k2.BackgroundColor3=Color3.fromHSV(S.hue,s2,1) end
+addSlider(t1,"x",function(v) v=math.clamp(v,0,1) S.hue=v paint() X.restyle() return v end)
+addSlider(t2,"x",function(v) v=math.clamp(v,0,1) S.sat=(1-v)*.82 paint() X.restyle() return v end)
+paint() end
+local sun=btn(sh,18,16,28,28,WHITE,1,nil,function()
+S.opt.dimWall=not S.opt.dimWall tw(dim,.25,{BackgroundTransparency=S.opt.dimWall and .65 or 1}) end)
+local ink=C3(80,84,90)
+outline(sun,8,8,12,12,6,ink,2) fr(sun,14,10,4,8,ink,0,2)
+for i=0,7 do local a=i*math.pi/4 ctr(sun,14+math.cos(a)*11,14+math.sin(a)*11,5,2,ink,1,i*45) end
+dropper=fr(sh,340,14,32,32,WHITE,1) dropper.Visible=false
+local dk=C3(80,84,90)
+ctr(dropper,13,19,7,19,dk,3,45) ctr(dropper,21,11,10,13,dk,5,45) ctr(dropper,18,14,16,4,dk,2,45)
+local seg=fr(sh,83,13,223,34,C3(190,198,204),.3,17)
+local tabs={}
+local function sel()
+local big=X.opt("iconSize","Default")=="Large"
+for i,b in ipairs(tabs) do b.BackgroundTransparency=((i==2)==big) and 0 or 1 end end
+for i,n in ipairs({"Small","Large"}) do
+tabs[i]=btn(seg,2+(i-1)*111,2,108,30,WHITE,1,15,function()
+S.opt.iconSize=(i==2) and "Large" or "Default" X.layoutIcons() sel() end,n,14) end
+sel()
+local rings={}
+local function cur() return S.opt.iconAuto and 3 or (S.icons==3 and 4 or S.icons) end
+local function mark() for i,r in ipairs(rings) do r.Transparency=cur()==i and .3 or 1 end end
+for i,n in ipairs({"Light","Dark","Automatic","Tinted"}) do
+local x=23+(i-1)*92
+local o=outline(sh,x,64,66,70,16,C3(150,162,170),4) rings[i]=o:FindFirstChildOfClass("UIStroke")
+local ic=fr(sh,x+4,68,58,62,WHITE,0,13)
+local c0,c1=C3(20,100,200),C3(70,170,235)
+if i==2 or i==4 then c0,c1=C3(62,62,64),C3(30,30,32) end
+local seq={ColorSequenceKeypoint.new(0,c0),ColorSequenceKeypoint.new(1,c1)}
+if i==3 then seq={ColorSequenceKeypoint.new(0,c0),ColorSequenceKeypoint.new(.55,c1),ColorSequenceKeypoint.new(.56,C3(40,40,42)),ColorSequenceKeypoint.new(1,C3(30,30,32))} end
+new("UIGradient",{Color=ColorSequence.new(seq),Rotation=i==3 and 45 or 90},ic)
+local sc_=i==4 and C3(200,130,130) or C3(245,210,80)
+local cl=i==4 and C3(190,135,135) or C3(215,222,230)
+ctr(ic,37,23,21,21,sc_,11)
+ctr(ic,20,37,21,21,cl,11) ctr(ic,31,32,26,26,cl,13) ctr(ic,30,40,38,15,cl,8)
+btn(sh,x,64,66,70,WHITE,1,nil,function()
+S.opt.iconAuto=(i==3)
+if i==3 then autoIcons() else S.icons=(i==4) and 3 or i X.restyle() end mark() tintPanel() end)
+tx(sh,n,x-12,138,90,20,14,i==cur() and BLACK or C3(110,115,122),F_M) end
+mark() tintPanel() end
+
+local function editPages()
+X.edit(false)
+local p=start("pages")
+X.pagesG.Visible=false X.dockF.Visible=false
+btn(p,0,0,W,H,WHITE,1,nil,function() end)
+btn(p,314,11,65,28,WHITE,0,14,function() close() setPage(1,true) end,"Done",16,BLACK)
+for i=1,2 do
+local x=42+(i-1)*170
+local card=new("CanvasGroup",{Position=UDim2.fromOffset(x,281),Size=UDim2.fromOffset(136,252),BackgroundColor3=WHITE,BackgroundTransparency=.62,BorderSizePixel=0},p)
+cor(card,14)
+for _,src in ipairs(X.pagesG:GetChildren()) do
+if src:IsA("Frame") and src.Position.X.Offset==(i-1)*W then
+local c=src:Clone() c.Position=UDim2.fromOffset(0,-6) c.Parent=card
+new("UIScale",{Scale=.35},c) end end
+fr(card,0,0,136,252,WHITE,1).ZIndex=20
+local ck=btn(p,x+48,546,39,39,WHITE,.6,20,function() end)
+local a=ctr(ck,15,23,9,3,WHITE,1.5,45) local b=ctr(ck,23,20,19,3,WHITE,1.5,-52)
+local function paint()
+local on=visible(i) a.Visible=on b.Visible=on
+ck.BackgroundTransparency=on and .55 or .85 card.GroupTransparency=on and 0 or .55 end
+ck.MouseButton1Click:Connect(function()
+if dragged then return end
+if visible(i) and not visible(3-i) then X.island("Keep at least one page",1.6) return end
+S.opt["pageOff"..i]=visible(i) or nil paint() end)
+paint() end end
+
+local names={calendar={"Calendar","Date"},clock={"Clock","World Clock"},weather={"Weather","Forecast"},battery={"Batteries","Status"},
+music={"Music","Recently Played"},podcasts={"Podcasts","Up Next"},reminders={"Reminders","List"},fitness={"Fitness","Activity"}}
+X.widgetGallery=function()
+X.edit(false)
+local p=start("gallery")
+btn(p,0,0,W,88,WHITE,1,nil,close)
+local sh=fr(p,0,H,W,H-88,C3(245,245,243),.03,32) sh.Active=true
+tw(sh,.35,{Position=UDim2.fromOffset(0,88)})
+btn(sh,150,4,90,22,WHITE,1,nil,close) fr(sh,175,14,40,5,C3(175,175,177),0,3)
+local s=fr(sh,37,37,316,52,C3(150,150,155),.78,16)
+outline(s,72,18,14,14,7,C3(125,125,128),2) ctr(s,87,33,8,2,C3(125,125,128),1,45)
+local q=new("TextBox",{Position=UDim2.fromOffset(102,0),Size=UDim2.fromOffset(200,52),BackgroundTransparency=1,Text="",
+PlaceholderText="Search Widgets",PlaceholderColor3=C3(125,125,128),TextColor3=BLACK,Font=F_R,TextSize=21,TextXAlignment=XL,ClearTextOnFocus=false},s)
+local list=new("ScrollingFrame",{Position=UDim2.fromOffset(0,105),Size=UDim2.fromOffset(W,H-88-105),BackgroundTransparency=1,
+BorderSizePixel=0,ScrollBarThickness=0},sh)
+local function fill()
+for _,c in ipairs(list:GetChildren()) do c:Destroy() end
+local P=th()
+local y,col=4,0
+for _,def in ipairs(X.WCAT) do
+local nm=names[def.id] or {def.name,def.size=="m" and "Medium" or "Small"}
+if (nm[1].." "..def.name):lower():find(q.Text:lower(),1,true) then
+local wide=def.size=="m"
+if wide and col==1 then y=y+224 col=0 end
+local x,wd=33+col*165,wide and 323 or 158
+local w=fr(list,x,y,wd,158,def.bg or P.card,0,22) w.ClipsDescendants=true
+local ok,err=pcall(def.draw,w,P)
+if not ok then warn("[iOS18] widget "..def.id..": "..tostring(err)) end
+tx(list,nm[1],x,y+164,wd,20,15,BLACK,F_B)
+tx(list,nm[2],x,y+184,wd,18,14,C3(130,130,134),F_R)
+btn(list,x,y,wd,204,WHITE,1,nil,function()
+local done,msg=X.addWidget(def.id)
+if done then close() setPage(1) else X.island(msg or "Couldn't add widget",1.8) end end).ZIndex=9
+if wide or col==1 then y=y+224 col=0 else col=1 end end end
+list.CanvasSize=UDim2.fromOffset(0,y+(col==1 and 224 or 0)+10) end
+q:GetPropertyChangedSignal("Text"):Connect(fill) fill() end
+
+local function editMenu()
+local p=start("menu")
+btn(p,0,0,W,H,WHITE,1,nil,close)
+local items={
+{"Add Widget",function() X.widgetGallery() end,"widget"},
+{"Customize",customize,"brush"},
+{"Edit Pages",editPages,"pages"},
+{"Change Wallpaper",function() close() S.wall=S.wall%#WALLS+1 S.img=WALLS[S.wall].a X.applyWalls() end},
+{"Lock Screen",function() close() X.edit(false) task.delay(.45,function() X.lockEditHome() end) end}}
+local m=fr(p,9,60,271,#items*48,C3(220,230,240),.05,15)
+for i,it in ipairs(items) do
+local y=(i-1)*48
+if i>1 then fr(m,0,y,271,1,C3(160,166,172),.3) end
+btn(m,0,y,271,48,WHITE,1,nil,it[2])
+tx(m,it[1],18,y,210,48,18,BLACK,F_R,XL)
+if it[3]=="widget" then outline(m,233,y+15,18,19,4,BLACK,1.8) ctr(m,251,y+16,10,10,BLACK,5) ctr(m,251,y+16,6,1.4,WHITE,1) ctr(m,251,y+16,1.4,6,WHITE,1)
+elseif it[3]=="brush" then outline(m,235,y+13,14,22,4,BLACK,1.8) ctr(m,242,y+29,5,13,BLACK,2,45) ctr(m,246,y+25,9,4,BLACK,1,45)
+elseif it[3]=="pages" then outline(m,233,y+13,13,21,3,BLACK,1.8) outline(m,241,y+17,12,20,3,BLACK,1.8) end end end
+
+local oldEdit=X.edit
+X.edit=function(on)
+if on==S.edit then return end
+if mode then close() end
+oldEdit(on)
+if not on then if bar then bar:Destroy() bar=nil end return end
+for _,c in ipairs(homeL:GetChildren()) do if c:IsA("Frame") and c.ZIndex==5 and c.Size.X.Offset==W then c.Visible=false end end
+bar=fr(homeL,0,0,W,H,WHITE,1) bar.ZIndex=6
+btn(bar,11,11,65,28,WHITE,0,14,editMenu,"Edit",16,BLACK)
+btn(bar,314,11,65,28,WHITE,0,14,function() X.edit(false) end,"Done",16,BLACK) end
+
+local oldLock=X.lockNow
+X.lockNow=function(slide) close() oldLock(slide) end
+if not visible(S.page) then setPage(S.page==1 and 2 or 1,true) end
+autoIcons()
+end)()
+
+;(function()
+local Add=X.add
+local TILE=C3(38,38,44)
+local page,editing,sheet,focusOn=1,false,false,false
+local popup
+local root
+local render
+local function box(p,x,y,w,h,col,tr,r) return fr(p,x,y,w,h,col,tr,r) end
+local function glass(p,x,y,w,h,r,on) local f=fr(p,x,y,w,h,on and WHITE or TILE,on and 0 or .48,r) f:SetAttribute("mod",true) return f end
+local function tap(p,x,y,w,h,cb,hold)
+local b=tbtn(p,x,y,w,h,function() end)
+local tok,held=0,false
+b.MouseButton1Down:Connect(function() held=false tok=tok+1 local my=tok
+if hold then task.delay(.5,function() if tok==my and b.Parent then held=true hold() end end) end end)
+b.MouseLeave:Connect(function() tok=tok+1 end)
+b.MouseButton1Click:Connect(function() tok=tok+1 if held or dragged then return end snd("tap") X.haptic() cb() end)
+return b end
+local function ring(g,x,y,d,col,th_) local o=ctr(g,x,y,d,d,col,d/2) o.BackgroundTransparency=1 new("UIStroke",{Color=col,Thickness=th_},o) return o end
+local function sq(g,x,y,w,h,r,col,th_) local o=ctr(g,x,y,w,h,col,r) o.BackgroundTransparency=1 new("UIStroke",{Color=col,Thickness=th_},o) return o end
+
+local G={}
+G.air=function(g,c) ctr(g,0,0,30,5,c,2.5) ctr(g,3,0,7,28,c,2,0) ctr(g,-12,0,4,13,c,2) end
+G.airdrop=function(g,c) ctr(g,0,1,7,7,c,3.5) ring(g,0,1,18,c,2.4) ring(g,0,1,30,c,2.4) end
+G.wifi=function(g,c) wifiGlyph(g,-17,-13,2,c) end
+G.cell=function(g,c) for i=0,3 do local h=8+i*6 ctr(g,-11+i*7.5,13-h/2,4.5,h,c,1.5) end end
+G.bt=function(g,c) ctr(g,0,0,2.6,28,c,1.3) ctr(g,4,-10,2.6,11,c,1.3,-45) ctr(g,4,10,2.6,11,c,1.3,45) ctr(g,0,0,2.6,21,c,1.3,45) ctr(g,0,0,2.6,21,c,1.3,-45) end
+G.hotspot=function(g,c) sq(g,-6,0,18,13,6,c,2.4) sq(g,6,0,18,13,6,c,2.4) end
+G.vpn=function(g,c) ring(g,0,-3,22,c,2.2) sq(g,0,-3,10,22,5,c,1.6) ctr(g,0,-3,22,1.8,c,1) ctr(g,0,11,1.8,7,c,1) ctr(g,0,15,24,2,c,1) end
+G.flash=function(g,c) ctr(g,0,-13,17,8,c,2) ctr(g,0,5,11,27,c,3) ctr(g,0,2,3.5,8,TILE,1.5) end
+G.timer=function(g,c) ring(g,0,1,30,c,3) ctr(g,-4,-3,3.4,13,c,1.7,-45) end
+G.calc=function(g,c) ctr(g,0,0,24,34,c,5) ctr(g,0,-10,17,7,TILE,1.5) for i=-1,1 do for j=0,2 do ctr(g,i*6.5,j*6.5,4,4,TILE,2) end end end
+G.camera=function(g,c) ctr(g,0,2,34,23,c,6) ctr(g,0,-11,15,6,c,2.5) ring(g,0,2,12,TILE,2.6) end
+G.notes=function(g,c) ctr(g,0,0,25,31,c,5) for i=-1,1 do ctr(g,0,i*7,15,2.4,TILE,1) end end
+G.dark=function(g,c) ring(g,0,0,30,c,3.5) ctr(g,0,0,13,13,c,6.5) box(g,0,-14,13,28,c,.2,7) end
+G.stopwatch=function(g,c) ring(g,0,2,28,c,3) ctr(g,0,-3,3,11,c,1.5) ctr(g,0,-16,10,3,c,1.5) end
+G.alarm=function(g,c) ring(g,0,2,27,c,3) ctr(g,0,-2,2.6,10,c,1.3) ctr(g,4,3,9,2.6,c,1.3) ctr(g,-12,-13,9,4,c,2,-45) ctr(g,12,-13,9,4,c,2,45) end
+G.voice=function(g,c) for i,h in ipairs({8,18,28,14,22,9}) do ctr(g,(i-3.5)*5.5,0,2.8,h,c,1.4) end end
+G.wallet=function(g,c) sq(g,0,0,30,23,6,c,2.6) ctr(g,8,1,9,8,c,3) end
+G.settings=function(g,c) ring(g,0,0,26,c,5) ring(g,0,0,8,c,2.5) for i=0,3 do ctr(g,0,0,3,34,c,1.5,i*45).ZIndex=0 end end
+G.screenshot=function(g,c) sq(g,0,0,30,30,8,c,2.6) ctr(g,0,0,12,12,c,6) end
+G.magnifier=function(g,c) ring(g,-3,-3,22,c,3) ctr(g,11,11,4,13,c,2,-45) end
+G.rec=function(g,c) ring(g,0,0,30,c,3) ctr(g,0,0,17,17,c,8.5) end
+G.lp=function(g,c) sq(g,-2,0,29,15,5,c,2.4) ctr(g,15,0,3,7,c,1.5) ctr(g,-7,0,13,8,c,2) end
+G.silent=function(g,c) ctr(g,0,-2,19,21,c,9) ctr(g,0,9,27,4,c,2) ctr(g,0,14,8,5,c,2.5) ctr(g,0,0,3,36,c,1.5,-45) end
+G.shazam=function(g,c) ring(g,0,0,31,c,2.6) tx(g,"S",-16,-17,32,32,22,c,F_B) end
+G.shortcuts=function(g,c) ctr(g,0,6,19,19,c,4,45).BackgroundTransparency=.45 ctr(g,0,-5,19,19,c,4,45) end
+G.server=function(g,c) for i=-1,1 do ctr(g,0,i*10,28,8,c,3) ctr(g,-8,i*10,3,3,TILE,1.5) end end
+G.gori=function(g,c) ring(g,0,0,30,c,2.6) ctr(g,0,2,13,11,c,2.5) sq(g,0,-4,9,10,4,c,2) end
+G.focus=function(g,c,bg) ctr(g,0,0,28,28,c,14) ctr(g,8,-6,23,23,bg or TILE,11.5) end
+G.mirror=function(g,c) sq(g,-4,-4,24,19,5,c,2.6) local f=ctr(g,4,4,26,20,TILE,5) new("UIStroke",{Color=c,Thickness=2.6},f) end
+G.orient=function(g,c) ring(g,0,0,33,c,2.6) ctr(g,0,3,15,12,c,3) sq(g,0,-5,10,11,5,c,2.4) end
+local function glyph(p,id,cx,cy,col,bg,s)
+local g=box(p,cx,cy,0,0,WHITE,1) if s then new("UIScale",{Scale=s},g) end
+if G[id] then G[id](g,col,bg) end return g end
+
+local function st() X.refreshStatus() end
+local function app(id,tab) return function() if tab then S.clockTab=tab end X.closeCC() task.delay(.25,function() X.openApp(id) end) end end
+local function tog(k,col,after) return {col=col,get=function() return S[k] and true or false end,run=function() S[k]=not S[k] if after then after() end end} end
+local C={
+air=tog("air",ORANGE,st),wifi=tog("wifi",BLUE,st),cell=tog("cell",GREEN,st),bt=tog("bt",BLUE),vpn=tog("vpn",BLUE,st),
+hotspot=tog("hotspot",GREEN,function() st() X.applyTint() end),flash=tog("flash",BLUE,function() X.updFlash() end),
+lp=tog("lp",C3(255,190,0),function() X.applyTint() end),silent=tog("silent",RED),dark=tog("dark",BLACK,function() X.theme() end),
+rec=tog("rec",RED,function() if S.rec then X.recT0=os.clock() end st() X.applyTint() end),
+airdrop={col=BLUE,get=function() return S.airdrop~=false end,run=function() S.airdrop=S.airdrop==false end},
+focus={col=PURPLE,get=function() return S.focus end,run=function() Add.setMode((not S.focus) and "Do Not Disturb" or nil) end},
+gori={col=GREEN,get=function() return (S.opt.gameOri or "auto")~="landscape" end,run=function()
+local n={auto="portrait",portrait="landscape",landscape="auto"} Add.setGameOri(n[S.opt.gameOri or "auto"]) end},
+timer={run=app("clock",3)},stopwatch={run=app("clock",2)},alarm={run=app("clock",1)},calc={run=app("calculator")},camera={run=app("camera")},
+notes={run=app("notes")},voice={run=app("voice")},wallet={run=app("wallet")},settings={run=app("settings")},shortcuts={run=app("shortcuts")},server={run=app("server")},
+shazam={run=function() X.closeCC() task.delay(.35,function() X.island("Listening for music...",2.6) end) end},
+screenshot={run=function() X.closeCC() task.delay(.35,function() if X.flashScreen then X.flashScreen() end X.island("Screenshot Saved",1.8) end) end},
+magnifier={run=function() X.island("Magnifier",1.6) end}}
+local LABEL={air="Airplane Mode",wifi="Wi-Fi",cell="Cellular",bt="Bluetooth",vpn="VPN",hotspot="Hotspot",airdrop="AirDrop",flash="Flashlight",lp="Low Power",
+silent="Silent",dark="Dark Mode",rec="Record",focus="Focus",gori="Game Rotation",timer="Timer",stopwatch="Stopwatch",alarm="Alarm",calc="Calculator",
+camera="Camera",notes="Notes",voice="Voice Memo",wallet="Wallet",settings="Settings",shortcuts="Shortcuts",server="Server",shazam="Recognize Music",screenshot="Screenshot",magnifier="Magnifier"}
+
+local function hidden(k) return S.opt["ccHide_"..k]==true end
+local function minus(p,x,y,cb)
+local b=box(p,x-13,y-13,26,26,C3(200,196,200),.1,13) b.ZIndex=6 b:SetAttribute("mod",true)
+ctr(b,13,13,13,2.6,BLACK,1) tap(b,0,0,26,26,function() cb() render() end) end
+local function outline(p,x,y,w,h,r)
+local o=box(p,x-3,y-3,w+6,h+6,WHITE,1,r+3) o.ZIndex=4 o:SetAttribute("mod",true)
+new("UIStroke",{Color=WHITE,Transparency=.72,Thickness=3},o)
+for _,a in ipairs({{-3,-16,-78},{-7,-8,-45},{-15,-3,-12}}) do ctr(o,w+6+a[1],h+6+a[2],13,8,C3(195,200,205),4,a[3]) end end
+local function hideable(p,k,x,y,w,h,r)
+if editing then outline(p,x,y,w,h,r) minus(p,x+6,y+6,function() S.opt["ccHide_"..k]=true end) end end
+local function round(p,id,cx,cy)
+local c=C[id] if not c then return end
+local on=c.get and c.get()
+local f=glass(p,cx-33,cy-33,66,66,33,on)
+glyph(f,id,33,33,on and c.col or WHITE,on and WHITE or TILE)
+tap(f,0,0,66,66,function() if editing then X.ccMove(id) else c.run() end render() end,function() editing=true render() end)
+if editing then outline(p,cx-33,cy-33,66,66,33) minus(p,cx-27,cy-27,function() X.ccRemove(id) end) end end
+
+local SECTIONS={
+{nil,nil,{"flash","timer","alarm","calc","camera","magnifier","voice","dark","stopwatch","rec","notes","lp","screenshot","shazam","m_mirror"}},
+{"Connectivity",GREEN,{"m_cluster","air","hotspot","airdrop","bt","vpn","wifi","cell"}},
+{"Focus",C3(80,80,180),{"m_focus","focus"}},
+{"Display & Brightness",BLUE,{"m_bright","m_orient","rec","m_mirror","dark"}},
+{"Clock",C3(30,30,34),{"alarm","timer","stopwatch"}},
+{"Sounds",RED,{"m_vol","silent"}},
+{"Now Playing",PINK,{"m_media"}},
+{"More",C3(90,90,100),{"wallet","settings","shortcuts","server","gori"}}}
+local MNAME={m_cluster="Connectivity",m_media="Now Playing",m_focus="Focus",m_bright="Brightness",m_vol="Volume",m_orient="Orientation Lock",m_mirror="Screen Mirroring"}
+local MGLYPH={m_cluster="airdrop",m_media="airdrop",m_focus="focus",m_bright="dark",m_vol="voice",m_orient="orient",m_mirror="mirror"}
+local function gallery(p)
+local sh=box(p,0,62,W,H-62,C3(56,55,55),.03,34) sh.Active=true sh.ZIndex=10
+local function close() sheet=false render() end
+tap(sh,150,4,90,20,close) box(sh,175,13,40,5,C3(140,138,140),0,3)
+local s=box(sh,30,30,330,52,C3(88,87,88),0,16)
+ring(s,88,25,15,C3(175,173,178),2) ctr(s,97,34,8,2,C3(175,173,178),1,45)
+local q=new("TextBox",{Position=UDim2.fromOffset(110,0),Size=UDim2.fromOffset(200,52),BackgroundTransparency=1,Text="",PlaceholderText="Search Controls",
+PlaceholderColor3=C3(175,173,178),TextColor3=WHITE,Font=F_R,TextSize=20,TextXAlignment=XL,ClearTextOnFocus=false},s)
+local sf=U.sfm(sh,0,96,W,H-62-96)
+local function add(id)
+local m=id:match("^m_(.+)")
+if m then S.opt["ccHide_"..m]=nil
+elseif X.ccActive(id) then X.island("Already added",1.4) return
+else local n=0 for _,v in ipairs(S.ccOrder) do if C[v] and X.ccActive(v) then n=n+1 end end
+if n>=12 then X.island("Control Center is Full",1.6) return end X.ccAdd(id) end
+sheet=false render() end
+local function fill()
+for _,c in ipairs(sf:GetChildren()) do c:Destroy() end
+local y=8
+for _,sec in ipairs(SECTIONS) do
+local list={}
+for _,id in ipairs(sec[3]) do
+local nm=MNAME[id] or LABEL[id]
+if nm and nm:lower():find(q.Text:lower(),1,true) then list[#list+1]=id end end
+if #list>0 then
+if sec[1] then
+box(sf,30,y,330,1,WHITE,.85) y=y+16
+box(sf,35,y,31,31,sec[2],0,8) ctr(sf,50,y+15,12,12,WHITE,6) tx(sf,sec[1],75,y,260,31,16,WHITE,F_M,XL) y=y+48 end
+local col=0
+for _,id in ipairs(list) do
+if id=="m_cluster" and sec[1] then
+local t=box(sf,30,y,146,146,C3(92,91,92),0,30)
+for i,v in ipairs({{"air",40,40},{"airdrop",106,40},{"wifi",40,106}}) do local b=box(t,v[2]-26,v[3]-26,52,52,i==3 and BLUE or C3(125,124,126),0,26) glyph(b,v[1],26,26,WHITE,i==3 and BLUE or C3(125,124,126),.85) end
+for _,v in ipairs({{92,92},{120,92},{92,120}}) do box(t,v[1]-11,v[2]-11,22,22,C3(125,124,126),0,11) end
+tx(sf,MNAME[id],30,y+150,146,18,12,C3(170,168,172),F_R)
+tap(sf,30,y,146,146,function() add(id) end) y=y+176
+elseif id=="m_focus" then
+local t=box(sf,30,y,146,56,C3(92,91,92),0,22)
+box(t,11,11,34,34,C3(125,124,126),0,17) glyph(t,"focus",28,28,WHITE,C3(125,124,126),.7) tx(t,"Focus",52,0,90,56,14,WHITE,F_M,XL)
+tx(sf,"Focus",30,y+60,146,18,12,C3(170,168,172),F_R)
+tap(sf,30,y,146,56,function() add(id) end) y=y+86
+else
+local cx,cy=58+col*91,y+28
+local b=box(sf,cx-28,cy-28,56,56,C3(92,91,92),0,28)
+glyph(b,MGLYPH[id] or id,28,28,WHITE,C3(92,91,92))
+local l=tx(sf,MNAME[id] or LABEL[id],cx-45,cy+31,90,30,12,C3(170,168,172),F_R) l.TextWrapped=true l.TextYAlignment=Enum.TextYAlignment.Top
+tap(sf,cx-28,cy-28,56,56,function() add(id) end)
+col=col+1 if col==4 then col=0 y=y+92 end end end
+if col>0 then y=y+92 end end end
+sf.CanvasSize=UDim2.fromOffset(0,y+20) end
+q:GetPropertyChangedSignal("Text"):Connect(fill) fill() end
+
+local function musicCard(p)
+if hidden("media") then return end
+local m=S.mus local tr=TRACKS[m.i]
+local md=glass(p,202,119,146,146,32)
+local art=box(md,13,13,50,50,C3(150,150,158),.6,12)
+if m.on then art.BackgroundTransparency=0 new("UIGradient",{Color=ColorSequence.new(Color3.fromHSV((m.i*.21)%1,.7,1),Color3.fromHSV((m.i*.21+.15)%1,.8,.7)),Rotation=45},art) end
+ring(md,112,36,36,C3(120,120,128),18).BackgroundTransparency=.7
+ring(md,112,34,9,WHITE,1.5) ring(md,112,34,18,WHITE,1.5) ctr(md,112,43,8,8,WHITE,1,45)
+local t=tx(md,m.on and tr[1] or "Not Playing",12,70,122,20,13,WHITE,F_M) t.TextTruncate=Enum.TextTruncate.AtEnd
+ico(md,"prev",35,115,18,WHITE) ico(md,m.play and "pause" or "play",73,115,24,WHITE) ico(md,"next",111,115,18,WHITE)
+tap(md,0,0,146,86,function() page=3 render() end)
+for i,fn in ipairs({function() X.musStep(-1) end,function() X.musToggle() end,function() X.musStep(1) end}) do
+tap(md,16+(i-1)*38,95,38,42,function() fn() render() end) end
+hideable(p,"media",202,119,146,146,32) end
+
+local function mainPage(p)
+if not hidden("cluster") then
+local con=glass(p,42,119,146,146,32)
+tap(con,0,0,146,146,function() page=3 render() end)
+local function dot(id,x,y,d,s)
+local c=C[id] local on=c.get()
+local b=box(con,x,y,d,d,on and c.col or C3(130,130,140),on and 0 or .55,d/2)
+glyph(b,id,d/2,d/2,WHITE,on and c.col or C3(130,130,140),s)
+tap(b,0,0,d,d,function() c.run() render() end,function() page=3 render() end) end
+dot("air",14,14,52,.85) dot("airdrop",80,14,52,.85) dot("wifi",14,80,52,.85)
+dot("bt",80,80,23,.45) dot("cell",109,80,23,.45) dot("hotspot",80,109,23,.45) dot("vpn",109,109,23,.45)
+hideable(p,"cluster",42,119,146,146,32) end
+musicCard(p)
+if not hidden("orient") then
+local o=glass(p,41,279,66,66,33,S.orient)
+glyph(o,"orient",33,33,S.orient and RED or WHITE,S.orient and WHITE or TILE)
+tap(o,0,0,66,66,function() X.closeCC() task.delay(.35,function() X.setLand(not X.land) end) end)
+hideable(p,"orient",41,279,66,66,33) end
+if not hidden("mirror") then
+local mi=glass(p,121,279,66,66,33) glyph(mi,"mirror",33,33,WHITE)
+tap(mi,0,0,66,66,function() X.island("Screen Mirroring",1.8) end)
+hideable(p,"mirror",121,279,66,66,33) end
+if not hidden("focus") then
+local fo=glass(p,42,360,146,66,33,S.focus)
+local mo=box(fo,13,13,40,40,S.focus and PURPLE or C3(150,150,160),S.focus and 0 or .55,20)
+glyph(mo,"focus",20,20,WHITE,S.focus and PURPLE or C3(110,110,120),.8)
+local ink=S.focus and BLACK or WHITE
+local fl=tx(fo,S.focus and S.focusName or "Focus",60,0,66,66,14,ink,F_M,XL) fl.TextWrapped=true
+for _,v in ipairs({{-3,28,-45},{3,28,45},{-3,38,45},{3,38,-45}}) do ctr(fo,132+v[1],v[2],8,1.8,ink,1,v[3]) end
+tap(fo,0,0,146,66,function() focusOn=true render() end)
+tap(fo,13,13,40,40,function() C.focus.run() render() end)
+hideable(p,"focus",42,360,146,66,33) end
+local function slider(x,val,set,draw)
+local f=new("CanvasGroup",{Position=UDim2.fromOffset(x,280),Size=UDim2.fromOffset(66,146),BackgroundColor3=TILE,BackgroundTransparency=.45,BorderSizePixel=0},p) cor(f,24) f:SetAttribute("mod",true)
+local fill=fr(f,0,146*(1-val),66,146*val+1,WHITE,.08)
+draw(box(f,-7,-28,80,174,WHITE,1))
+addSlider(f,"y",function(v) set(v) fill.Position=UDim2.fromOffset(0,146*(1-v)) fill.Size=UDim2.fromOffset(66,146*v+1) end) end
+if not hidden("bright") then
+slider(202,S.bright,function(v) X.setBright(math.max(.1,v)) end,function(f)
+local y=C3(255,204,0) ctr(f,40,140,15,15,y,7.5)
+for i=0,7 do local a=math.rad(i*45) ctr(f,40+math.sin(a)*14,140-math.cos(a)*14,2.8,5,y,1.4,i*45) end end)
+hideable(p,"bright",202,280,66,146,24) end
+if not hidden("vol") then
+slider(282,S.vol,function(v) S.vol=v end,function(f) X.volImg(f) end)
+hideable(p,"vol",282,280,66,146,24) end
+local ids={}
+for _,id in ipairs(S.ccOrder) do if C[id] and X.ccActive(id) and #ids<12 then ids[#ids+1]=id end end
+local function pos(i)
+if i<=4 then return 74+(i-1)*80,473 elseif i<=6 then return 74+(i-5)*80,553 end
+return 74+((i-8)%4)*80,633+math.floor((i-8)/4)*80 end
+for i,id in ipairs(ids) do
+if i==7 then
+local c=C[id] local on=c.get and c.get()
+local f=glass(p,202,520,146,66,33,on)
+glyph(f,id,33,33,on and c.col or WHITE,on and WHITE or TILE)
+local l=tx(f,LABEL[id],62,0,78,66,13,on and BLACK or WHITE,F_M,XL) l.TextWrapped=true
+tap(f,0,0,146,66,function() if editing then X.ccMove(id) else c.run() end render() end,function() editing=true render() end)
+if editing then outline(p,202,520,146,66,33) minus(p,208,526,function() X.ccRemove(id) end) end
+else local x,y=pos(i) if y+33<=H-20 then round(p,id,x,y) end end end
+if editing then
+local used=#ids if used>=7 then used=used+1 end
+for k=used,11+(#ids>=7 and 1 or 0) do
+local x,y=74+(k%4)*80,473+math.floor(k/4)*80
+if k>=6 then x,y=74+((k+0)%4)*80,473+math.floor(k/4)*80 end
+if y+33<=H-120 then local e=box(p,x-33,y-33,66,66,WHITE,.92,33) e:SetAttribute("mod",true) end end end end
+
+local function musicPage(p)
+local m=S.mus local tr=TRACKS[m.i]
+local card=glass(p,42,119,306,547,34)
+local art=box(card,23,23,260,260,C3(150,150,158),.7,12)
+if m.on then art.BackgroundTransparency=0 new("UIGradient",{Color=ColorSequence.new(Color3.fromHSV((m.i*.21)%1,.7,1),Color3.fromHSV((m.i*.21+.15)%1,.8,.6)),Rotation=45},art) end
+tx(card,m.on and tr[1] or "Not Playing",23,312,260,22,15,WHITE,F_M,XL).TextTruncate=Enum.TextTruncate.AtEnd
+if m.on then tx(card,tr[2],23,334,260,18,13,C3(210,210,220),F_R,XL) end
+local bar=box(card,23,362,260,7,WHITE,.82,4) local fill=box(bar,0,0,0,7,WHITE,0,4)
+local t0=tx(card,"--:--",23,374,100,18,12,C3(220,220,230),F_R,XL)
+local t1=tx(card,"--:--",183,374,100,18,12,C3(220,220,230),F_R,XR)
+ico(card,"prev",75,418,30,WHITE) ico(card,m.play and "pause" or "play",153,418,40,WHITE) ico(card,"next",231,418,30,WHITE)
+for i,fn in ipairs({function() X.musStep(-1) end,function() X.musToggle() end,function() X.musStep(1) end}) do
+tap(card,45+(i-1)*78,390,60,56,function() fn() render() end) end
+local vb=box(card,50,468,196,7,WHITE,.82,4) local vf=box(vb,0,0,196*S.vol,7,WHITE,0,4)
+ctr(card,28,472,6,8,WHITE,1) ctr(card,33,472,7,7,WHITE,1,45)
+ctr(card,262,472,6,8,WHITE,1) ctr(card,267,472,7,7,WHITE,1,45) ctr(card,275,472,2,9,WHITE,1) ctr(card,280,472,2,14,WHITE,1)
+local hit=box(card,50,456,196,32,WHITE,1)
+addSlider(hit,"x",function(v) v=math.clamp(v,0,1) S.vol=v vf.Size=UDim2.fromOffset(196*v,7) return v end)
+local ap=box(card,109,495,88,32,WHITE,.85,16)
+ring(ap,19,15,8,WHITE,1.4) ring(ap,19,15,16,WHITE,1.4) ctr(ap,19,22,7,7,WHITE,1,45) tx(ap,"iPhone",32,0,54,32,13,WHITE,F_M,XL)
+if m.on then addTicker(function()
+local len=math.max(1,X.musLen and X.musLen() or 1) local t=math.floor(S.mus.t or 0)
+fill.Size=UDim2.fromOffset(260*math.clamp(t/len,0,1),7)
+t0.Text=string.format("%d:%02d",math.floor(t/60),t%60) t1.Text=string.format("%d:%02d",math.floor(len/60),math.floor(len%60)) end,card) end end
+
+local DROP={"Receiving Off","Contacts Only","Everyone for 10 Minutes"}
+local function dropMode() return S.opt.airdropMode or (S.airdrop~=false and 2 or 1) end
+local function netPage(p)
+local function card(id,x,y,w,h,title,sub,pop)
+local c=C[id] local on=c.get()
+if id=="airdrop" then on=dropMode()>1 end
+local f=glass(p,x,y,w,h,h<100 and 33 or 36)
+local iy=h<100 and h/2-19.5 or 14
+local b=box(f,13,iy,39,39,on and c.col or C3(150,150,160),on and 0 or .55,19.5)
+glyph(b,id,19.5,19.5,WHITE,on and c.col or C3(110,110,120),.72)
+local s=sub or (on and "On" or "Off")
+if h<100 then tx(f,title,61,14,w-70,20,14,WHITE,F_M,XL) tx(f,s,61,33,w-70,18,13,C3(175,175,185),F_R,XL)
+else
+tx(f,title,18,h-(title:find("\n") and 76 or 58),w-24,title:find("\n") and 38 or 20,14,WHITE,F_M,XL)
+local l=tx(f,s..(pop and "  \u{2195}" or ""),18,h-36,w-24,18,13,C3(175,175,185),F_R,XL) l.TextTruncate=Enum.TextTruncate.AtEnd end
+local function toggle()
+if id=="airdrop" then S.opt.airdropMode=on and 1 or 2 S.airdrop=not on else c.run() end render() end
+if pop then tap(f,0,0,w,h,function() popup=pop render() end,function() popup=pop render() end) tap(f,13,iy,39,39,toggle)
+else tap(f,0,0,w,h,toggle) end end
+card("air",42,170,306,66,"Airplane Mode")
+card("wifi",42,250,146,146,"Wi-Fi",S.wifi and "Roblox Wi-Fi" or "Off","wifi")
+card("airdrop",202,250,146,146,"AirDrop",DROP[dropMode()],"airdrop")
+card("bt",42,411,146,146,"Bluetooth",nil,"bt")
+card("hotspot",202,411,146,146,"Personal\nHotspot")
+card("vpn",42,571,306,66,"VPN")
+card("cell",42,651,306,66,"Cellular")
+if editing then outline(p,42,170,306,547,34) end
+local pl=tx(p,"",0,724,W,20,13,C3(225,225,235),F_M)
+addTicker(function() pl.Text="Ping "..math.floor(Add.mon.ping+.5).." ms   |   "..Add.mon.fps.." FPS" end,pl) end
+local function drawPopup(p)
+local dim=box(p,0,-60,W,H+120,BLACK,.45) dim.ZIndex=8
+local all=new("TextButton",{Size=UDim2.fromOffset(W,H),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=9},p)
+local function close() popup=nil render() end
+all.MouseButton1Click:Connect(close)
+if popup=="airdrop" then
+local c=glass(p,194,192,162,162,36) c.BackgroundTransparency=.15 c.ZIndex=10
+local b=box(c,15,16,43,43,dropMode()>1 and BLUE or C3(110,110,120),0,21.5) glyph(b,"airdrop",21.5,21.5,WHITE,nil,.8)
+tx(c,"AirDrop",20,100,130,20,15,WHITE,F_M,XL) tx(c,DROP[dropMode()],20,121,140,18,13,C3(175,175,185),F_R,XL)
+local m=box(p,90,376,271,146,C3(56,58,62),.03,15) m.ZIndex=10
+for i,n in ipairs(DROP) do
+local y=(i-1)*49
+if i>1 then box(m,0,y,271,1,WHITE,.75) end
+if i==dropMode() then ctr(m,17,y+27,7,2.2,WHITE,1,45) ctr(m,23,y+24,13,2.2,WHITE,1,-52) end
+tx(m,n,35,y,230,48,17,WHITE,F_R,XL)
+tap(m,0,y,271,48,function() S.opt.airdropMode=i S.airdrop=i>1 popup=nil render() end) end
+return end
+local wifi=popup=="wifi"
+local m=box(p,17,197,356,472,C3(36,34,38),.04,40) m.ZIndex=10 m.Active=true
+if wifi then wifiGlyph(m,161,26,2,WHITE) else glyph(m,"bt",178,37,WHITE) end
+tx(m,wifi and "Wi-Fi" or "Bluetooth",0,66,356,22,17,WHITE,F_B)
+box(m,0,105,356,310,BLACK,.45)
+box(m,0,105,356,1,WHITE,.75) box(m,0,415,356,1,WHITE,.75)
+for i=1,5 do box(m,wifi and 66 or 39,105+i*56,356,1,WHITE,.75) end
+local on=wifi and S.wifi or (not wifi and S.bt)
+if wifi and on then
+ctr(m,37,135,7,2.4,WHITE,1,45) ctr(m,44,131,15,2.4,WHITE,1,-52) tx(m,"Roblox Wi-Fi",66,106,220,56,17,WHITE,F_R,XL)
+box(m,298,131,10,8,WHITE,0,2) ring(m,303,130,7,WHITE,1.4) wifiGlyph(m,313,125,1,WHITE)
+elseif not on then tx(m,(wifi and "Wi-Fi" or "Bluetooth").." is off",0,106,356,56,15,C3(175,175,185),F_R) end
+tx(m,wifi and "Wi-Fi Settings..." or "Bluetooth Settings...",0,416,356,56,17,WHITE,F_R)
+tap(m,0,416,356,56,function() popup=nil app("settings")() end) end
+
+local function focusPage(p)
+tap(p,0,0,W,H,function() focusOn=false render() end)
+local list={{"Do Not Disturb","Silence all\nnotifications","focus"},{"Personal","Step away from work\nand take care of yourself","person"},
+{"Work","Get down to business","badge"},{"Sleep","Relax and rest","bed"}}
+local have={} for _,v in ipairs(list) do have[v[1]]=true end
+for _,m in ipairs(S.modes or {}) do if not have[m.name] then list[#list+1]={m.name,"Custom Focus","focus"} end end
+local sf=U.sfm(p,0,250,W,H-380)
+for i,v in ipairs(list) do
+local on=S.focus and S.focusName==v[1]
+local f=glass(sf,48,4+(i-1)*92,294,80,40,on)
+local c=on and PURPLE or WHITE
+if v[3]=="person" then ctr(f,39,33,9,9,c,4.5) ctr(f,39,46,18,11,c,5)
+elseif v[3]=="badge" then ctr(f,39,40,18,25,c,4) ctr(f,39,38,6,6,TILE,3) ctr(f,39,46,10,5,TILE,2.5)
+elseif v[3]=="bed" then ctr(f,39,43,28,8,c,2) ctr(f,39,34,24,8,c,3) ctr(f,27,49,3,6,c,1) ctr(f,51,49,3,6,c,1)
+else glyph(f,"focus",39,40,c,on and WHITE or TILE,.85) end
+local two=v[2]:find("\n")
+tx(f,v[1],60,two and 9 or 18,174,22,17,on and BLACK or WHITE,F_M)
+tx(f,v[2],60,two and 34 or 43,174,two and 34 or 18,12,on and C3(70,70,76) or C3(205,205,215),F_R)
+tap(f,0,0,294,80,function() Add.setMode((not on) and v[1] or nil) render() end)
+if i==1 then for k=-1,1 do ctr(f,256+k*9,40,4.5,4.5,c,2.25) end
+tap(f,236,20,44,40,function() app("settings")() end) end end
+sf.CanvasSize=UDim2.fromOffset(0,#list*92+8)
+local a=glass(p,CX-26,H-102,52,52,26) tx(a,"+",0,-2,52,52,30,WHITE,F_R)
+tap(a,0,0,52,52,function()
+S.modes=S.modes or {}
+if #S.modes>=8 then X.island("Focus limit reached",1.6) return end
+S.modes[#S.modes+1]={name="Focus "..(#S.modes+1),ci=1,allow={phone=true,clock=true}} render() end)
+tx(p,"New Focus",0,H-46,W,20,13,WHITE,F_M) end
+
+render=function()
+if root then root:Destroy() end
+root=new("Frame",{Name="cc18",Size=UDim2.fromOffset(W,H),BackgroundTransparency=1},ccIn)
+box(root,0,-60,W,H+120,C3(30,30,36),.42)
+local dim=new("TextButton",{Size=UDim2.fromOffset(W,H),BackgroundTransparency=1,Text="",AutoButtonColor=false},root)
+dim.MouseButton1Click:Connect(function()
+if dragged then return end
+if popup then popup=nil render() elseif focusOn then focusOn=false render() elseif editing or sheet then editing,sheet=false,false render() else X.closeCC() end end)
+local p=box(root,0,0,W,H,WHITE,1) p.Name="page"
+if focusOn then focusPage(p) return end
+if not editing then
+ctr(p,49,41,15,2.4,WHITE,1) ctr(p,49,41,2.4,15,WHITE,1)
+tap(p,29,21,40,40,function() editing=true render() end)
+ring(p,341,42,15,WHITE,2.2) ctr(p,341,34,6,8,TILE,1) ctr(p,341,35,2.4,10,WHITE,1.2)
+tap(p,321,21,40,40,function() X.closeCC() task.delay(.3,X.power) end)
+wifiGlyph(p,226,79,1.3,WHITE)
+sq(p,267,89,9,7,2,WHITE,1.6) ring(p,267,88,17,WHITE,1.6)
+tx(p,string.format("%d%%",math.floor(S.batt or 100)),276,78,42,20,15,WHITE,F_B,XR)
+sq(p,335,88,22,11,3,WHITE,1.2) box(p,326,84,18*math.clamp((S.batt or 100)/100,0,1),8,WHITE,0,2) box(p,348,85,2,5,WHITE,0,1) end
+;({mainPage,musicPage,netPage})[page](p)
+if editing then
+if page==2 then outline(p,42,119,306,547,34) end
+local y=math.min(743,H-70)
+ctr(p,123,y,17,17,WHITE,8.5) ctr(p,123,y,9,2,TILE,1) ctr(p,123,y,2,9,TILE,1)
+tx(p,"Add a Control",137,y-12,160,24,16,WHITE,F_B,XL)
+tap(p,108,y-20,180,40,function() sheet=true render() end)
+ring(p,369,521,12,C3(60,60,70),2) end
+for i,y in ipairs({374,424,474}) do
+local col=page==i and WHITE or C3(60,60,70)
+local x=369
+if i==1 then ctr(p,x-4,y-2,9,9,col,4.5) ctr(p,x+4,y-2,9,9,col,4.5) ctr(p,x,y+2,10,10,col,1,45)
+elseif i==2 then ctr(p,x-4,y+6,7,6,col,3) ctr(p,x+5,y+3,7,6,col,3) ctr(p,x-1.5,y-1,2,15,col,1) ctr(p,x+7.5,y-4,2,15,col,1) ctr(p,x+3,y-9,11,3,col,1,-18)
+else ctr(p,x,y+4,2,12,col,1) ctr(p,x,y-3,5,5,col,2.5) ring(p,x,y-3,13,col,1.4) end
+tap(p,x-18,y-18,36,36,function() page=i sheet,popup=false,nil render() end) end
+if popup then drawPopup(p) end
+if sheet then gallery(p) end end
+
+local mods={}
+local function wrap()
+mods={}
+local p for _,c in ipairs(root:GetChildren()) do if c:IsA("Frame") and c.Name=="page" then p=c end end
+if not p then return end
+for _,c in ipairs(p:GetChildren()) do
+if c:IsA("GuiObject") and c:GetAttribute("mod") then
+local x,y,w,h=c.Position.X.Offset,c.Position.Y.Offset,c.Size.X.Offset,c.Size.Y.Offset
+local g=new("CanvasGroup",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(x+w/2,y+h/2),Size=UDim2.fromOffset(w+24,h+24),
+BackgroundTransparency=1,BorderSizePixel=0,ZIndex=c.ZIndex},p)
+c.Position=UDim2.fromOffset(12,12) c.Parent=g
+mods[#mods+1]={g=g,s=new("UIScale",{},g),x=x+w/2,y=y+h/2} end end end
+local function pose(m,k)
+m.g.GroupTransparency=1-k m.s.Scale=.84+.16*k m.g.Position=UDim2.fromOffset(m.x,m.y-22*(1-k)) end
+local function animate(show)
+for i,m in ipairs(mods) do
+task.delay(show and math.min(i,14)*.014 or 0,function()
+if not m.g.Parent or S.ccOpen~=show then return end
+tw(m.g,show and .42 or .22,{GroupTransparency=show and 0 or 1,Position=UDim2.fromOffset(m.x,show and m.y or m.y-22)})
+tw(m.s,show and .46 or .22,{Scale=show and 1 or .84}) end) end end
+X.ccProgress=function(p)
+ccIn.Position=UDim2.fromOffset(0,0)
+for _,m in ipairs(mods) do X.stopSp(m.g) X.stopSp(m.s) pose(m,p) end end
+
+X.ccExtra=nil
+X.ccRefresh=function() if S.ccBuilt then render() end end
+X.prepCC=function()
+if S.ccBuilt then return end
+page,editing,sheet,focusOn,popup=1,false,false,false,nil
+S.ccBuilt=true ccIn:ClearAllChildren() root=nil render() wrap()
+for _,m in ipairs(mods) do pose(m,0) end
+ccL.Visible=true X.stopSp(ccL) X.stopSp(ccIn) ccL.GroupTransparency=1 ccIn.Position=UDim2.fromOffset(0,0) end
+X.finishCC=function()
+S.ccOpen=true tw(ccL,.25,{GroupTransparency=0}) ccIn.Position=UDim2.fromOffset(0,0) animate(true) X.applyTint() end
+X.openCC=function() X.kbClose() X.prepCC() X.finishCC() end
+X.closeCC=function()
+if not S.ccBuilt then return end
+S.ccEdit=false S.ccOpen=false editing,sheet,popup=false,false,nil
+animate(false) X.applyTint()
+task.delay(.1,function() if not S.ccOpen then tw(ccL,.22,{GroupTransparency=1}) end end)
+task.delay(.36,function() if not S.ccOpen then ccL.Visible=false S.ccBuilt=false ccIn:ClearAllChildren() mods={} end end) end
 end)()
 
 X.applyWalls() X.rebuildWidgets() setPage(1,true) X.refreshStatus() X.updFlash()
